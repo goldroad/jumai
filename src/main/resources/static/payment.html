@@ -1,0 +1,230 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <title>支付订单 - 巨麦票务</title>
+    <link href="/css/bootstrap.min.css" rel="stylesheet">
+</head>
+<body class="bg-light">
+    <div id="nav-container"></div>
+    <script src="/js/common.js"></script>
+    
+    <div class="container mt-5">
+        <div class="row justify-content-center">
+            <div class="col-md-6">
+                <div class="card shadow">
+                    <div class="card-header bg-primary text-white">
+                        <h4 class="mb-0">订单支付</h4>
+                    </div>
+                    <div class="card-body">
+                        <div id="order-info">
+                            <div class="text-center">
+                                <div class="spinner-border" role="status">
+                                    <span class="visually-hidden">加载中...</span>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <hr>
+                        
+                        <div id="coupon-section" class="mb-4">
+                            <h5>选择优惠券</h5>
+                            <div id="coupon-list">
+                                <div class="text-muted">加载中...</div>
+                            </div>
+                        </div>
+                        
+                        <hr>
+                        
+                        <div class="mb-3">
+                            <h5>支付方式</h5>
+                            <div class="form-check mb-2">
+                                <input class="form-check-input" type="radio" name="paymentMethod" id="balance-pay" value="balance" checked>
+                                <label class="form-check-label" for="balance-pay">
+                                    余额支付 (当前余额: <span id="user-balance">--</span>元)
+                                </label>
+                            </div>
+                        </div>
+                        
+                        <div class="d-grid gap-2">
+                            <button class="btn btn-primary btn-lg" id="pay-btn" onclick="payOrder()">确认支付 <span id="pay-amount">--</span>元</button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <script src="/js/bootstrap.bundle.min.js"></script>
+    <script>
+        const urlParams = new URLSearchParams(window.location.search);
+        const orderId = urlParams.get('orderId');
+        const ticketId = urlParams.get('ticketId');
+        let selectedCouponId = null;
+        let selectedCoupon = null;
+        let orderData = null;
+        let userBalance = 0;
+        let originalAmount = 0;
+
+        function loadOrderInfo() {
+            API.get('/api/order/' + orderId).then(orderData => {
+                if (!orderData) {
+                    document.getElementById('order-info').innerHTML = '<div class="alert alert-danger">订单不存在</div>';
+                    return;
+                }
+                
+                originalAmount = orderData.amount;
+                document.getElementById('order-info').innerHTML = `
+                    <div class="alert alert-info">
+                        <h5>订单信息</h5>
+                        <p class="mb-1">订单编号: ${orderData.id}</p>
+                        <p class="mb-1">商品ID: ${orderData.ticketId}</p>
+                        <p class="mb-0 text-danger h4">应付金额: <strong>￥${originalAmount}</strong></p>
+                    </div>
+                `;
+                loadUserInfo();
+                loadCoupons();
+            });
+        }
+
+        function loadUserInfo() {
+            API.get('/api/user/me').then(user => {
+                userBalance = user.balance || 0;
+                document.getElementById('user-balance').textContent = userBalance.toFixed(2);
+                updatePayAmount();
+            });
+        }
+
+        function loadCoupons() {
+            API.get('/api/user/coupon/my').then(userCoupons => {
+                const list = document.getElementById('coupon-list');
+                
+                if (!userCoupons || userCoupons.length === 0) {
+                    list.innerHTML = '<div class="text-muted">暂无可用优惠券</div>';
+                    return;
+                }
+                
+                API.get('/api/admin/coupon/list').then(allCoupons => {
+                    API.get('/api/ticket/list?page=1&size=100').then(tickets => {
+                        const ticket = tickets.records.find(t => t.id == ticketId);
+                        const ticketPrice = ticket ? ticket.price : originalAmount;
+                        
+                        const availableCoupons = userCoupons.map(uc => {
+                            const coupon = allCoupons.records.find(c => c.id === uc.couponId);
+                            return {
+                                ...uc,
+                                couponDetails: coupon
+                            };
+                        }).filter(c => c.couponDetails && ticketPrice >= (c.couponDetails.minSpend || 0));
+                        
+                        if (availableCoupons.length === 0) {
+                            list.innerHTML = '<div class="text-muted">暂无可用优惠券</div>';
+                            return;
+                        }
+                    
+                    let html = '<div class="form-check">';
+                    html += '<input class="form-check-input" type="radio" name="coupon" id="no-coupon" value="" checked onchange="updatePayAmount()">';
+                    html += '<label class="form-check-label" for="no-coupon">不使用优惠券</label>';
+                    html += '</div>';
+                    
+                    availableCoupons.forEach(c => {
+                        const coupon = c.couponDetails;
+                        const discountText = coupon.type === 'cash' ? '立减' + coupon.discount + '元' : '立减' + coupon.discount + '%';
+                        html += '<div class="form-check mt-2">';
+                        html += `<input class="form-check-input" type="radio" name="coupon" id="coupon-${c.id}" value="${c.id}" onchange="selectCoupon(${c.id})")">`;
+                        html += `<label class="form-check-label" for="coupon-${c.id}">`;
+                        html += `<span class="badge bg-success me-2">${coupon.name}</span>`;
+                        html += `${discountText} (门槛: ${coupon.minSpend || 0}元)`;
+                        html += '</label>';
+                        html += '</div>';
+                    });
+                    
+                    list.innerHTML = html;
+                    });
+                });
+            });
+        }
+
+        function selectCoupon(couponId) {
+            selectedCouponId = couponId;
+            API.get('/api/user/coupon/my').then(userCoupons => {
+                API.get('/api/admin/coupon/list').then(allCoupons => {
+                    const userCoupon = userCoupons.find(c => c.id == couponId);
+                    if (userCoupon) {
+                        const coupon = allCoupons.find(c => c.id === userCoupon.couponId);
+                        selectedCoupon = {
+                            ...userCoupon,
+                            couponDetails: coupon
+                        };
+                    }
+                    updatePayAmount();
+                });
+            });
+        }
+
+        function updatePayAmount() {
+            const selectedRadio = document.querySelector('input[name="coupon"]:checked');
+            let finalAmount = originalAmount;
+            
+            if (selectedRadio && selectedRadio.value) {
+                const couponId = parseInt(selectedRadio.value);
+                API.get('/api/user/coupon/my').then(userCoupons => {
+                    API.get('/api/admin/coupon/list').then(allCoupons => {
+                        const userCoupon = userCoupons.find(c => c.id == couponId);
+                        if (userCoupon) {
+                            const coupon = allCoupons.find(c => c.id === userCoupon.couponId);
+                            if (coupon) {
+                                if (coupon.type === 'cash') {
+                                    finalAmount = originalAmount - coupon.discount;
+                                } else {
+                                    finalAmount = originalAmount * (1 - coupon.discount / 100);
+                                }
+                                if (finalAmount < 0) finalAmount = 0;
+                                document.getElementById('pay-amount').textContent = finalAmount.toFixed(2);
+                            }
+                        }
+                    });
+                });
+            } else {
+                document.getElementById('pay-amount').textContent = finalAmount.toFixed(2);
+            }
+        }
+
+        function payOrder() {
+            const payBtn = document.getElementById('pay-btn');
+            payBtn.disabled = true;
+            payBtn.innerHTML = '<span class="spinner-border spinner-border-sm me-2"></span>支付中...';
+            
+            const selectedRadio = document.querySelector('input[name="coupon"]:checked');
+            const couponId = selectedRadio && selectedRadio.value ? selectedRadio.value : '';
+            
+            API.postForm('/api/pay', { 
+                orderId: orderId,
+                couponId: couponId
+            }).then(res => {
+                if (res === '支付成功') {
+                    alert('支付成功！');
+                    window.location.href = '/user/dashboard.html';
+                } else {
+                    alert(res);
+                    payBtn.disabled = false;
+                    payBtn.innerHTML = '确认支付 <span id="pay-amount">' + originalAmount.toFixed(2) + '</span>元';
+                }
+            }).catch(err => {
+                alert('支付失败: ' + err);
+                payBtn.disabled = false;
+                payBtn.innerHTML = '确认支付 <span id="pay-amount">' + originalAmount.toFixed(2) + '</span>元';
+            });
+        }
+
+        document.addEventListener('DOMContentLoaded', function() {
+            if(!Auth.isLoggedIn()) {
+                alert('请先登录');
+                window.location.href = '/login.html';
+                return;
+            }
+            loadOrderInfo();
+        });
+    </script>
+</body>
+</html>

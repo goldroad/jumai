@@ -1,0 +1,168 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <title>演出详情 - 巨麦票务</title>
+    <link href="/css/bootstrap.min.css" rel="stylesheet">
+</head>
+<body class="bg-light">
+    <div id="nav-container"></div>
+    <script src="/js/common.js"></script>
+    <div class="container mt-5">
+        <div class="row" id="detail-container">
+            <!-- 加载中... -->
+        </div>
+
+        <hr class="my-5">
+
+        <div class="card shadow-sm mt-4">
+            <div class="card-header bg-white">
+                <h4>精彩评论</h4>
+            </div>
+            <div class="card-body">
+                <div id="comment-list" class="mb-4">
+                    <!-- 评论列表 -->
+                </div>
+                <div class="mt-3">
+                    <textarea class="form-control mb-2" id="comment-content" rows="3" placeholder="我也来评价一下..."></textarea>
+                    <button class="btn btn-outline-primary" onclick="submitComment()">发表评论</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="/js/bootstrap.bundle.min.js"></script>
+    <script>
+        const urlParams = new URLSearchParams(window.location.search);
+        const ticketId = urlParams.get('id');
+
+        function loadDetail() {
+            // 简单演示，直接从列表接口过滤，实际应有详情接口
+            API.get('/api/ticket/list?page=1&size=100').then(data => {
+                const ticket = data.records.find(t => t.id == ticketId);
+                if(!ticket) return alert('演出不存在');
+                
+                document.getElementById('detail-container').innerHTML = `
+                    <div class="col-md-4">
+                        <img src="${ticket.imageUrl || '/uploads/1776429269285_default.jpg'}" class="img-fluid rounded shadow" alt="${ticket.name}">
+                    </div>
+                    <div class="col-md-8">
+                        <h2 class="mb-3">${ticket.name}</h2>
+                        <div class="alert alert-secondary">
+                            <p class="mb-1"><strong>演出类别：</strong> ${ticket.category}</p>
+                            <p class="mb-1"><strong>演出时间：</strong> ${ticket.showTime}</p>
+                            ${ticket.isSeckill === 1 ? `<p class="mb-1"><strong>秒杀时段：</strong> ${ticket.seckillStart} ~ ${ticket.seckillEnd}</p>` : ''}
+                            <p class="mb-0"><strong>场馆地址：</strong> 模拟大剧院</p>
+                        </div>
+                        <div class="my-4">
+                            <span class="text-danger display-5 fw-bold">￥${ticket.price}</span>
+                            <span class="ms-3 text-muted">库存 ${ticket.stock} 张</span>
+                        </div>
+                        <div class="d-grid gap-2 d-md-block">
+                            ${ticket.isSeckill === 1
+                                ? `<button class="btn btn-danger btn-lg px-5" onclick="seckillTicket()">立即秒杀</button>`
+                                : `<button class="btn btn-primary btn-lg px-5" onclick="buyTicket()">立即购买</button>`}
+                            ${ticket.isSeckill === 1 ? '' : `<button id="coupon-btn" class="btn btn-warning btn-lg px-5" onclick="receiveCoupon()">领取50元优惠券</button>`}
+                        </div>
+                        <div class="mt-4 card">
+                            <div class="card-body">
+                                <h6>演出介绍</h6>
+                                <p class="text-muted small">${ticket.description || '暂无介绍'}</p>
+                            </div>
+                        </div>
+                    </div>
+                `;
+                loadComments();
+                checkCouponStatus();
+            });
+        }
+
+        function checkCouponStatus() {
+            if(Auth.isLoggedIn()) {
+                API.get('/api/coupon/check/1').then(data => {
+                    const couponBtn = document.getElementById('coupon-btn');
+                    if(!couponBtn) return;
+                    if(data.received) {
+                        couponBtn.disabled = true;
+                        couponBtn.classList.remove('btn-warning');
+                        couponBtn.classList.add('btn-secondary');
+                        couponBtn.textContent = '已领取';
+                    }
+                });
+            }
+        }
+
+        function buyTicket() {
+            if(!Auth.isLoggedIn()) { alert('请先登录'); window.location.href = '/login.html'; return; }
+            API.postForm('/api/checkout', { ticketId: ticketId }).then(res => {
+                if(res.startsWith('下单成功')) {
+                    // 提取订单号
+                    const orderId = res.replace(/[^0-9]/g, '');
+                    // 跳转到支付页面
+                    window.location.href = '/payment.html?orderId=' + orderId + '&ticketId=' + ticketId;
+                } else {
+                    alert(res);
+                }
+            });
+        }
+
+        function seckillTicket() {
+            if(!Auth.isLoggedIn()) { alert('请先登录'); window.location.href = '/login.html'; return; }
+            API.post('/api/ticket/seckill/' + ticketId).then(res => {
+                alert(res);
+                loadDetail();
+            });
+        }
+
+        function receiveCoupon() {
+            if(!Auth.isLoggedIn()) { alert('请先登录'); window.location.href = '/login.html'; return; }
+            API.postForm('/api/coupon/receive', { couponId: 1 }).then(res => alert(res));
+        }
+
+        function loadComments() {
+            API.get('/api/ticket/comments/' + ticketId).then(data => {
+                const list = document.getElementById('comment-list');
+                list.innerHTML = data.length ? data.map(c => `
+                    <div class="border-bottom py-2">
+                        <div class="d-flex justify-content-between">
+                            <strong class="text-primary">用户 ID: ${c.userId}</strong>
+                            <div class="d-flex align-items-center">
+                                <small class="text-muted me-3">${c.createTime}</small>
+                                ${Auth.isLoggedIn() ? `
+                                    ${(localStorage.getItem('role') === 'admin' || c.userId == localStorage.getItem('userId')) ? 
+                                        '<button class="btn btn-sm btn-outline-danger" onclick="deleteComment(' + c.id + ')">删除</button>' : ''}
+                                ` : ''}
+                            </div>
+                        </div>
+                        <p class="mb-0 mt-1">${c.content}</p>
+                    </div>
+                `).join('') : '<p class="text-muted">暂无评论，快来抢沙发吧！</p>';
+            });
+        }
+
+        function deleteComment(commentId) {
+            if(!Auth.isLoggedIn()) { alert('请先登录'); window.location.href = '/login.html'; return; }
+            if(confirm('确定删除这条评论吗？')) {
+                API.delete('/api/ticket/comment/' + commentId).then(res => {
+                    alert(res);
+                    loadComments();
+                });
+            }
+        }
+
+        function submitComment() {
+            if(!Auth.isLoggedIn()) { alert('请先登录'); window.location.href = '/login.html'; return; }
+            const content = document.getElementById('comment-content').value;
+            if(!content) return alert('请输入评论内容');
+            
+            API.post('/api/ticket/comment', { ticketId: ticketId, content: content }).then(res => {
+                alert(res);
+                document.getElementById('comment-content').value = '';
+                loadComments();
+            });
+        }
+
+        document.addEventListener('DOMContentLoaded', loadDetail);
+    </script>
+</body>
+</html>

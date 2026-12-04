@@ -1,0 +1,363 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <title>首页 - 巨麦票务</title>
+    <link href="/css/bootstrap.min.css" rel="stylesheet">
+    <style>
+        /* 全局样式 */
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            color: #333;
+            background-color: #f8f9fa;
+        }
+        
+        /* 卡片样式 */
+        .ticket-card {
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+        
+        .ticket-card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.1), 0 10px 10px -5px rgba(0, 0, 0, 0.04);
+        }
+        
+        /* 文字截断 */
+        .line-clamp-2 {
+            display: -webkit-box;
+            -webkit-line-clamp: 2;
+            -webkit-box-orient: vertical;
+            overflow: hidden;
+        }
+        
+        /* 链接样式 */
+        a {
+            transition: color 0.3s ease;
+        }
+        
+        /* 按钮样式 */
+        .btn {
+            transition: all 0.3s ease;
+        }
+        
+        .btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+        }
+        
+        /* 导航栏样式 */
+        .navbar {
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+        }
+        
+        .nav-link {
+            transition: color 0.3s ease;
+        }
+        
+        .nav-link:hover {
+            color: white !important;
+        }
+        
+        /* 搜索框样式 */
+        .form-control:focus {
+            border-color: #007bff;
+            box-shadow: 0 0 0 0.2rem rgba(0, 123, 255, 0.25);
+        }
+        
+        /* 标签样式 */
+        .badge {
+            transition: all 0.3s ease;
+        }
+        
+        /* 阴影效果 */
+        .shadow-md {
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+        }
+        
+        .shadow-lg {
+            box-shadow: 0 10px 15px rgba(0, 0, 0, 0.1);
+        }
+        
+        /* 过渡效果 */
+        .transition-all {
+            transition: all 0.3s ease;
+        }
+        
+        /* 间距 */
+        .space-x-4 > * + * {
+            margin-left: 1rem;
+        }
+        
+        .space-y-2 > * + * {
+            margin-top: 0.5rem;
+        }
+        
+        .space-y-3 > * + * {
+            margin-top: 0.75rem;
+        }
+        
+        .space-y-4 > * + * {
+            margin-top: 1rem;
+        }
+        
+        .space-y-6 > * + * {
+            margin-top: 1.5rem;
+        }
+    </style>
+</head>
+<body class="bg-light">
+    <div id="nav-container"></div>
+    <script src="/js/common.js"></script>
+    
+    <!-- 轮播图/Banner -->
+    <div class="position-relative py-5 mb-5" style="background-image: url('/uploads/banner.jpg'); background-size: cover; background-position: center;">
+        <div class="position-absolute top-0 start-0 w-100 h-100 bg-dark opacity-50"></div>
+        <div class="container position-relative z-1">
+            <div class="text-center text-white">
+                <h1 class="display-3 font-bold mb-4">发现精彩演出</h1>
+                <p class="lead mb-4 text-lg">演唱会、体育赛事、话剧、相声，一站式购票体验</p>
+                <div class="row justify-content-center">
+                    <div class="col-md-8 col-lg-6">
+                        <div class="input-group rounded-full overflow-hidden shadow-lg">
+                            <input type="text" class="form-control py-3 px-4 border-0" id="search-input" placeholder="搜索演出、艺人或场馆...">
+                            <button class="btn btn-primary btn-lg px-6 fw-bold" onclick="searchTickets()">
+                                <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" fill="currentColor" class="bi bi-search me-2" viewBox="0 0 16 16">
+                                    <path d="M11.742 10.344a6.5 6.5 0 1 0-1.397 1.398h-.001c.03.04.062.078.098.115l3.85 3.85a1 1 0 0 0 1.415-1.414l-3.85-3.85a1.007 1.007 0 0 0-.115-.1zM12 6.5a5.5 5.5 0 1 1-11 0 5.5 5.5 0 0 1 11 0z"/>
+                                </svg>
+                                搜索
+                            </button>
+                        </div>
+                    </div>
+                </div>
+                <div class="mt-4">
+                    <div class="d-flex flex-wrap gap-2 justify-content-center">
+                        <a href="/index.html" class="btn btn-outline-light btn-sm rounded-pill px-4 py-2 transition-all">全部</a>
+                        <a href="/index.html?category=演唱会" class="btn btn-outline-light btn-sm rounded-pill px-4 py-2 transition-all">演唱会</a>
+                        <a href="/index.html?category=体育赛事" class="btn btn-outline-light btn-sm rounded-pill px-4 py-2 transition-all">体育赛事</a>
+                        <a href="/index.html?category=话剧" class="btn btn-outline-light btn-sm rounded-pill px-4 py-2 transition-all">话剧</a>
+                        <a href="/index.html?category=相声" class="btn btn-outline-light btn-sm rounded-pill px-4 py-2 transition-all">相声</a>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="container">
+        <div class="row" id="ticket-list">
+            <!-- 商品列表动态加载 -->
+        </div>
+        <div id="loading-indicator" class="text-center py-4 d-none">
+            <div class="spinner-border text-primary" role="status"></div>
+        </div>
+        <!-- 分页导航 -->
+        <div id="pagination"></div>
+    </div>
+
+    <script src="/js/bootstrap.bundle.min.js"></script>
+    <script>
+        let currentPage = 1;
+        let isLoading = false;
+        let totalPages = 1;
+        const pageSize = 12;
+        let currentCategory = null;
+        let currentKeyword = '';
+
+        function getUrlParam(name) {
+            const params = new URLSearchParams(window.location.search);
+            return params.get(name);
+        }
+
+        function escapeHtml(str) {
+            return String(str).replace(/[&<>"']/g, c => ({
+                '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+            }[c]));
+        }
+
+        function renderTickets(tickets) {
+            const container = document.getElementById('ticket-list');
+
+            const category = currentCategory;
+            const keyword = currentKeyword;
+            let pageTitle = '热门演出';
+            if (keyword) {
+                pageTitle = `搜索「${escapeHtml(keyword)}」`;
+            } else if (category) {
+                pageTitle = `${category} - 热门演出`;
+            }
+            container.innerHTML = `
+                <div class="col-12 mb-6">
+                    <h2 class="text-2xl font-bold mb-4">${pageTitle}</h2>
+                    <div class="border-b border-gray-200 pb-2"></div>
+                </div>
+            `;
+
+            if (tickets.length === 0) {
+                const emptyText = keyword ? `没有找到与「${escapeHtml(keyword)}」相关的演出` : '暂无该分类的演出';
+                container.innerHTML += `<div class="col-12"><p class="text-center text-muted py-5">${emptyText}</p></div>`;
+                return;
+            }
+
+            const html = tickets.map(ticket => `
+                <div class="col-md-4 col-lg-3 mb-6">
+                    <div class="card h-100 ticket-card shadow-md rounded-xl overflow-hidden transition-all duration-300 hover:shadow-xl hover:-translate-y-1" role="link" tabindex="0" onclick="location.href='/detail.html?id=${ticket.id}'" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();location.href='/detail.html?id=${ticket.id}';}">
+                        <div class="relative">
+                            <img src="${ticket.imageUrl || '/uploads/1776429269285_default.jpg'}" class="card-img-top h-64 object-cover" alt="${ticket.name}">
+                            <span class="badge bg-primary bg-opacity-90 text-white px-3 py-1 rounded-full position-absolute top-3 right-3">${ticket.category}</span>
+                            ${ticket.stock < 50 ? `<span class="badge bg-danger bg-opacity-90 text-white px-3 py-1 rounded-full position-absolute bottom-3 left-3">余票紧张</span>` : ''}
+                        </div>
+                        <div class="card-body p-4">
+                            <h5 class="card-title font-bold text-lg mb-2 line-clamp-2">${ticket.name}</h5>
+                            <div class="flex items-center text-sm text-gray-500 mb-3">
+                                <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="currentColor" class="bi bi-calendar-event me-2" viewBox="0 0 16 16">
+                                    <path d="M11 6.5a.5.5 0 0 1 .5-.5h1a.5.5 0 0 1 .5.5v1a.5.5 0 0 1-.5.5h-1a.5.5 0 0 1-.5-.5v-1z"/>
+                                    <path d="M3.5 0a.5.5 0 0 1 .5.5V1h8V.5a.5.5 0 0 1 1 0V1h1a2 2 0 0 1 2 2v11a2 2 0 0 1-2 2H2a2 2 0 0 1-2-2V3a2 2 0 0 1 2-2h1V.5a.5.5 0 0 1 .5-.5zM1 4v10a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V4H1z"/>
+                                </svg>
+                                ${ticket.showTime}
+                            </div>
+                            <div class="flex items-center text-sm text-gray-500 mb-4">
+                                <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="currentColor" class="bi bi-geo-alt me-2" viewBox="0 0 16 16">
+                                    <path d="M12.166 8.94c-.524 1.062-1.234 2.12-1.96 3.07A31.493 31.493 0 0 1 8 14.58a31.481 31.481 0 0 1-2.206-2.57c-.726-.95-1.436-2.008-1.96-3.07C3.304 7.867 3 6.862 3 6a5 5 0 0 1 10 0c0 .862-.305 1.867-.834 2.94zM8 16s6-5.686 6-10A6 6 0 0 0 2 6c0 4.314 6 10 6 10z"/>
+                                    <path d="M8 8a2 2 0 1 1 0-4 2 2 0 0 1 0 4zm0 1a3 3 0 1 0 0-6 3 3 0 0 0 0 6z"/>
+                                </svg>
+                                ${ticket.venue || '场馆待定'}
+                            </div>
+                            <div class="d-flex justify-content-between align-items-center">
+                                <div>
+                                    <span class="text-danger text-xl font-bold">￥${ticket.price}</span>
+                                    <span class="text-gray-400 text-sm ml-1">起</span>
+                                </div>
+                                <button class="btn btn-primary rounded-full px-4 py-2 fw-medium" onclick="event.stopPropagation();location.href='/detail.html?id=${ticket.id}'">
+                                    查看详情
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            `).join('');
+
+            container.innerHTML += html;
+        }
+
+        function loadTickets(page = 1) {
+            if (isLoading) return;
+            isLoading = true;
+            currentPage = page;
+            currentCategory = getUrlParam('category');
+
+            document.getElementById('loading-indicator').classList.remove('d-none');
+
+            let url = `/api/ticket/list?page=${page}&size=${pageSize}`;
+            if (currentCategory) {
+                url += '&category=' + encodeURIComponent(currentCategory);
+            }
+            if (currentKeyword) {
+                url += '&keyword=' + encodeURIComponent(currentKeyword);
+            }
+
+            API.get(url).then(data => {
+                const tickets = data.records || [];
+                totalPages = data.pages || 1;
+                const total = data.total || tickets.length;
+
+                renderTickets(tickets);
+                renderPagination(page, totalPages, total);
+
+                isLoading = false;
+                document.getElementById('loading-indicator').classList.add('d-none');
+            }).catch(() => {
+                isLoading = false;
+                document.getElementById('loading-indicator').classList.add('d-none');
+            });
+        }
+
+        /** 渲染页码导航：上一页 / 首页 / 当前±2 / 末页 / 下一页 + 跳转 */
+        function renderPagination(page, pages, total) {
+            const box = document.getElementById('pagination');
+            if (!box) return;
+
+            if (pages <= 1) {
+                box.innerHTML = `<p class="text-center text-muted my-5">共 ${total} 条演出</p>`;
+                return;
+            }
+
+            const item = (label, target, disabled, active) => {
+                const cls = `page-item${disabled ? ' disabled' : ''}${active ? ' active' : ''}`;
+                const click = disabled ? '' : ` onclick="goPage(${target})"`;
+                return `<li class="${cls}"><a class="page-link" href="javascript:void(0)"${click}>${label}</a></li>`;
+            };
+
+            let items = item('上一页', page - 1, page <= 1, false);
+
+            // 页码窗口：1、末页、当前页 ±2
+            const set = new Set([1, pages]);
+            for (let i = page - 2; i <= page + 2; i++) {
+                if (i >= 1 && i <= pages) set.add(i);
+            }
+            const sorted = [...set].sort((a, b) => a - b);
+            let prev = 0;
+            sorted.forEach(p => {
+                if (prev && p - prev > 1) {
+                    items += `<li class="page-item disabled"><span class="page-link">…</span></li>`;
+                }
+                items += item(p, p, false, p === page);
+                prev = p;
+            });
+
+            items += item('下一页', page + 1, page >= pages, false);
+
+            box.innerHTML = `
+                <div class="d-flex flex-column align-items-center gap-3 my-5">
+                    <nav><ul class="pagination mb-0 flex-wrap justify-content-center">${items}</ul></nav>
+                    <div class="d-flex align-items-center gap-2 text-muted small flex-wrap justify-content-center">
+                        <span>共 ${total} 条 · 第 ${page} / ${pages} 页</span>
+                        <span class="ms-3">跳至</span>
+                        <input type="number" id="jump-input" class="form-control form-control-sm"
+                               style="width:90px" min="1" max="${pages}" value="${page}">
+                        <span>页</span>
+                        <button class="btn btn-sm btn-outline-primary"
+                                onclick="goPage(parseInt(document.getElementById('jump-input').value, 10) || 1)">GO</button>
+                    </div>
+                </div>`;
+        }
+
+        /** 跳转到指定页，并把页面滚回列表顶部 */
+        function goPage(page) {
+            const target = Math.max(1, Math.min(page, totalPages));
+            loadTickets(target);
+            const list = document.getElementById('ticket-list');
+            if (list) {
+                window.scrollTo({ top: list.offsetTop - 80, behavior: 'smooth' });
+            }
+        }
+
+        /** 搜索：读取输入框关键词，从第 1 页重新加载 */
+        function searchTickets() {
+            const input = document.getElementById('search-input');
+            currentKeyword = (input ? input.value : '').trim();
+            loadTickets(1);
+            const list = document.getElementById('ticket-list');
+            if (list) {
+                window.scrollTo({ top: list.offsetTop - 80, behavior: 'smooth' });
+            }
+        }
+
+        document.addEventListener('DOMContentLoaded', () => {
+            currentCategory = getUrlParam('category');
+            currentKeyword = (getUrlParam('keyword') || '').trim();
+
+            const input = document.getElementById('search-input');
+            if (input) {
+                input.value = currentKeyword;
+                input.addEventListener('keydown', e => {
+                    if (e.key === 'Enter') {
+                        e.preventDefault();
+                        searchTickets();
+                    }
+                });
+            }
+            loadTickets(1);
+        });
+    </script>
+</body>
+</html>

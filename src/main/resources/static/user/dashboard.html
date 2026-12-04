@@ -1,0 +1,568 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <title>个人中心 - 巨麦票务</title>
+    <link href="/css/bootstrap.min.css" rel="stylesheet">
+    <style>
+        .readonly-field {
+            background-color: #e9ecef !important;
+            cursor: not-allowed;
+        }
+    </style>
+</head>
+<body class="bg-light">
+    <div id="nav-container"></div>
+    <script src="/js/common.js"></script>
+    <div class="container mt-5">
+        <div class="row">
+            <div class="col-md-3">
+                <div class="list-group shadow-sm">
+                    <a href="#" class="list-group-item list-group-item-action active" onclick="showTab('profile')">👤 个人资料</a>
+                    <a href="#" class="list-group-item list-group-item-action" onclick="showTab('orders')">📦 我的订单</a>
+                    <a href="#" class="list-group-item list-group-item-action" onclick="showTab('seckill')">🎟 秒杀订单</a>
+                    <a href="#" class="list-group-item list-group-item-action" onclick="showTab('coupons')">🎫 我的优惠券</a>
+                    <a href="#" class="list-group-item list-group-item-action" onclick="showTab('points')">📅 每日签到</a>
+                </div>
+            </div>
+            <div class="col-md-9">
+                <!-- 个人资料 -->
+                <div id="tab-profile" class="card shadow-sm dash-tab">
+                    <div class="card-header bg-white"><h4>个人资料</h4></div>
+                    <div class="card-body">
+                        <form id="profile-form">
+                            <div class="row mb-3">
+                                <div class="col-md-6">
+                                    <label class="form-label">用户名</label>
+                                    <input type="text" class="form-control readonly-field" name="username" readonly>
+                                </div>
+                                <div class="col-md-6">
+                                    <label class="form-label">账户余额</label>
+                                    <input type="text" class="form-control text-danger fw-bold readonly-field" name="balance" readonly>
+                                </div>
+                            </div>
+                            <div class="mb-3">
+                                <label class="form-label">手机号码</label>
+                                <div class="input-group">
+                                    <input type="text" class="form-control" name="phone" id="phone-input">
+                                    <button class="btn btn-outline-secondary" type="button" id="send-code-btn" onclick="sendVerifyCode()">发送验证码</button>
+                                </div>
+                                <div class="mb-2 mt-2">
+                                    <label class="form-label">验证码</label>
+                                    <input type="text" class="form-control" name="verifyCode" id="verify-code-input" placeholder="请输入验证码">
+                                </div>
+                            </div>
+                            <div class="mb-3">
+                                <label class="form-label">身份证号</label>
+                                <input type="text" class="form-control" name="idCard">
+                            </div>
+                            <div class="mb-3">
+                                <label class="form-label">收货地址</label>
+                                <input type="text" class="form-control" name="address">
+                            </div>
+                            <button type="submit" class="btn btn-primary">保存修改</button>
+                        </form>
+                    </div>
+                </div>
+
+                <!-- 我的订单 -->
+                <div id="tab-orders" class="card shadow-sm dash-tab d-none">
+                    <div class="card-header bg-white"><h4>我的订单</h4></div>
+                    <div class="card-body">
+                        <table class="table table-hover">
+                            <thead>
+                                <tr>
+                                    <th>订单号</th>
+                                    <th>演出名称</th>
+                                    <th>金额</th>
+                                    <th>状态</th>
+                                    <th>下单时间</th>
+                                    <th>支付时间</th>
+                                    <th>物流单号</th>
+                                    <th>操作</th>
+                                </tr>
+                            </thead>
+                            <tbody id="order-list"></tbody>
+                        </table>
+                    </div>
+                    <div class="card-footer d-flex justify-content-between align-items-center" id="order-pagination"></div>
+                </div>
+
+                <!-- 秒杀订单 -->
+                <div id="tab-seckill" class="card shadow-sm dash-tab d-none">
+                    <div class="card-header bg-white"><h4>秒杀订单</h4></div>
+                    <div class="card-body">
+                        <table class="table table-hover">
+                            <thead>
+                                <tr>
+                                    <th>封面</th>
+                                    <th>演出名称</th>
+                                    <th>秒杀价</th>
+                                    <th>演出时间</th>
+                                    <th>抢购时间</th>
+                                </tr>
+                            </thead>
+                            <tbody id="seckill-list"></tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <!-- 订单详情Modal -->
+                <div class="modal fade" id="orderDetailModal" tabindex="-1" aria-labelledby="orderDetailModalLabel" aria-hidden="true">
+                    <div class="modal-dialog modal-lg">
+                        <div class="modal-content">
+                            <div class="modal-header">
+                                <h5 class="modal-title" id="orderDetailModalLabel">订单详情</h5>
+                                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                            </div>
+                            <div class="modal-body" id="order-detail-content">
+                            </div>
+                            <div class="modal-footer">
+                                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">关闭</button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 我的优惠券 -->
+                <div id="tab-coupons" class="card shadow-sm dash-tab d-none">
+                    <div class="card-header bg-white"><h4>我的优惠券</h4></div>
+                    <div class="card-body">
+                        <div class="row" id="my-coupon-list">
+                            <!-- 优惠券卡片 -->
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 每日签到 -->
+                <div id="tab-points" class="card shadow-sm dash-tab d-none text-center py-5">
+                    <div class="card-body">
+                        <h2 class="mb-4">每日签到领积分</h2>
+                        <p class="text-muted">积分可用于兑换优惠券或抵扣票价</p>
+                        <button class="btn btn-warning btn-lg px-5" onclick="checkin()">立即签到</button>
+                        <div class="mt-4">
+                            当前总积分：<span id="current-points" class="fs-3 fw-bold text-primary">0</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="/js/bootstrap.bundle.min.js"></script>
+    <script>
+        function showTab(tab) {
+            document.querySelectorAll('.dash-tab').forEach(t => t.classList.add('d-none'));
+            document.getElementById('tab-' + tab).classList.remove('d-none');
+            document.querySelectorAll('.list-group-item').forEach(i => i.classList.remove('active'));
+            event.target.classList.add('active');
+
+            if(tab === 'profile') loadProfile();
+            if(tab === 'orders') loadOrders();
+            if(tab === 'seckill') loadSeckill();
+            if(tab === 'coupons') loadMyCoupons();
+            if(tab === 'points') loadProfile(); 
+        }
+
+        function loadProfile() {
+            ensureCurrentUserId()
+                .then(userId => API.get(`/api/user/${userId}`))
+                .then(user => {
+                    const form = document.getElementById('profile-form');
+                    form.username.value = user.username;
+                    form.balance.value = '￥' + user.balance;
+                    form.phone.value = user.phone;
+                    form.phone.setAttribute('data-original-phone', user.phone);
+                    form.idCard.value = user.idCard;
+                    form.address.value = user.address;
+                    document.getElementById('current-points').innerText = user.points;
+                });
+        }
+
+        function ensureCurrentUserId() {
+            const cachedUserId = localStorage.getItem('userId');
+            if (cachedUserId) return Promise.resolve(cachedUserId);
+            return API.get('/api/user/me').then(user => {
+                if (!user || user.id == null) throw new Error('无法获取用户ID');
+                localStorage.setItem('userId', user.id);
+                if (user.username) localStorage.setItem('username', user.username);
+                if (user.role) localStorage.setItem('role', user.role);
+                return String(user.id);
+            });
+        }
+
+        function sendVerifyCode() {
+            const phone = document.getElementById('phone-input').value;
+            if (!phone) {
+                alert('请输入手机号码');
+                return;
+            }
+            const phoneRegex = /^1[3-9]\d{9}$/;
+            if (!phoneRegex.test(phone)) {
+                alert('请输入正确的手机号码格式');
+                return;
+            }
+            API.postForm('/api/verify-code/send', { phone: phone }).then(res => {
+                alert(res);
+                const btn = document.getElementById('send-code-btn');
+                btn.disabled = true;
+                let countdown = 60;
+                btn.textContent = countdown + '秒后重发';
+                const timer = setInterval(() => {
+                    countdown--;
+                    btn.textContent = countdown + '秒后重发';
+                    if (countdown <= 0) {
+                        clearInterval(timer);
+                        btn.disabled = false;
+                        btn.textContent = '发送验证码';
+                    }
+                }, 1000);
+            });
+        }
+
+        let orderCurrentPage = 1;
+        let orderTotalPages = 1;
+        const orderPageSize = 10;
+
+        function loadOrders(page = 1) {
+            API.get(`/api/v2/order/list?page=${page}&size=${orderPageSize}`).then(data => {
+                const list = document.getElementById('order-list');
+                const pagination = document.getElementById('order-pagination');
+
+                orderTotalPages = data.pages || 1;
+                orderCurrentPage = data.current || page;
+
+                list.innerHTML = data.records.map(order => {
+                    const statusMap = {
+                        'pending': '待支付',
+                        'paid': '已支付',
+                        'shipped': '已发货',
+                        'completed': '已完成',
+                        'refunded': '已退款',
+                        'cancelled': '已取消'
+                    };
+                    const statusText = statusMap[order.status] || order.status;
+
+                    return `
+                        <tr>
+                            <td>${order.id}</td>
+                            <td>${order.ticketName || '-'}</td>
+                            <td>￥${order.amount}</td>
+                            <td><span class="badge bg-success">${statusText}</span></td>
+                            <td>${formatDateTime(order.createTime, '')}</td>
+                            <td>${formatDateTime(order.payTime, '')}</td>
+                            <td>${order.waybillNo || '无'}</td>
+                            <td>
+                                <div class="dropdown">
+                                    <button class="btn btn-sm btn-outline-secondary dropdown-toggle" type="button" data-bs-toggle="dropdown" aria-expanded="false">
+                                        操作
+                                    </button>
+                                    <ul class="dropdown-menu">
+                                        <li><a class="dropdown-item" href="#" onclick="viewOrderDetail(${order.id}); return false;">详情</a></li>
+                                        ${order.status === 'pending' ? `
+                                            <li><a class="dropdown-item" href="#" onclick="payPendingOrder(${order.id}, ${order.ticketId}); return false;">支付</a></li>
+                                            <li><a class="dropdown-item" href="#" onclick="cancelPendingOrder(${order.id}); return false;">取消</a></li>
+                                        ` : ''}
+                                        <li><a class="dropdown-item" href="#" onclick="viewLogistics(${order.logisticsId ?? 'null'}); return false;">物流</a></li>
+                                        ${order.status === 'paid' || order.status === 'shipped' ? `
+                                            <li><a class="dropdown-item text-danger" href="#" onclick="refund(${order.id}); return false;">退款</a></li>
+                                        ` : ''}
+                                    </ul>
+                                </div>
+                            </td>
+                        </tr>
+                    `;
+                }).join('');
+
+                pagination.innerHTML = `
+                    <div>共 ${data.total} 条订单，第 ${orderCurrentPage}/${orderTotalPages} 页</div>
+                    <nav>
+                        <ul class="pagination mb-0">
+                            <li class="page-item ${orderCurrentPage <= 1 ? 'disabled' : ''}">
+                                <a class="page-link" href="#" onclick="loadOrders(${orderCurrentPage - 1})">上一页</a>
+                            </li>
+                            ${generateOrderPageNumbers()}
+                            <li class="page-item ${orderCurrentPage >= orderTotalPages ? 'disabled' : ''}">
+                                <a class="page-link" href="#" onclick="loadOrders(${orderCurrentPage + 1})">下一页</a>
+                            </li>
+                        </ul>
+                    </nav>
+                `;
+            });
+        }
+
+        function loadSeckill() {
+            API.get('/api/ticket/seckill/my').then(data => {
+                const list = document.getElementById('seckill-list');
+                const records = data.records || [];
+                if (!records.length) {
+                    list.innerHTML = '<tr><td colspan="5" class="text-center text-muted py-4">暂无秒杀订单</td></tr>';
+                    return;
+                }
+                list.innerHTML = records.map(item => `
+                    <tr>
+                        <td>${item.imageUrl ? `<img src="${item.imageUrl}" style="width:60px;height:40px;object-fit:cover;">` : '-'}</td>
+                        <td>${item.ticketName || '-'}</td>
+                        <td class="text-danger fw-bold">￥${item.price ?? '-'}</td>
+                        <td>${formatDateTime(item.showTime, '-')}</td>
+                        <td>${formatDateTime(item.createTime, '-')}</td>
+                    </tr>
+                `).join('');
+            });
+        }
+
+        function generateOrderPageNumbers() {
+            let html = '';
+            const maxVisible = 5;
+            let start = Math.max(1, orderCurrentPage - Math.floor(maxVisible / 2));
+            let end = Math.min(orderTotalPages, start + maxVisible - 1);
+
+            if (end - start + 1 < maxVisible) {
+                start = Math.max(1, end - maxVisible + 1);
+            }
+
+            for (let i = start; i <= end; i++) {
+                html += `<li class="page-item ${i === orderCurrentPage ? 'active' : ''}">
+                    <a class="page-link" href="#" onclick="loadOrders(${i})">${i}</a>
+                </li>`;
+            }
+            return html;
+        }
+
+        function parseDateTime(value) {
+            if (!value) return null;
+            if (value instanceof Date) return value;
+            if (typeof value === 'number') {
+                const d = new Date(value);
+                return Number.isNaN(d.getTime()) ? null : d;
+            }
+            if (typeof value === 'string') {
+                const normalized = value.includes('T') ? value : value.replace(' ', 'T');
+                const d = new Date(normalized);
+                return Number.isNaN(d.getTime()) ? null : d;
+            }
+            const d = new Date(value);
+            return Number.isNaN(d.getTime()) ? null : d;
+        }
+
+        function formatDateTime(value, fallback = '-') {
+            const d = parseDateTime(value);
+            return d ? d.toLocaleString() : fallback;
+        }
+
+        function viewOrderDetail(orderId) {
+            Promise.all([
+                API.get('/api/order/' + orderId),
+                ensureCurrentUserId().then(userId => API.get(`/api/user/${userId}`))
+            ]).then(([order, user]) => {
+                const statusMap = {
+                    'pending': '待支付',
+                    'paid': '已支付',
+                    'shipped': '已发货',
+                    'completed': '已完成',
+                    'refunded': '已退款'
+                };
+                const statusText = statusMap[order.status] || order.status;
+                
+                const ticketInfoFromOrder = order.ticketName || order.ticketCategory || order.ticketShowTime || order.ticketPrice || order.ticketDescription;
+                const ticketInfo = ticketInfoFromOrder ? `
+                    <div class="row mb-2">
+                        <div class="col-md-6"><strong>演出名称：</strong>${order.ticketName || '-'}</div>
+                        <div class="col-md-6"><strong>演出分类：</strong>${order.ticketCategory || '-'}</div>
+                    </div>
+                    <div class="row mb-2">
+                        <div class="col-md-6"><strong>演出时间：</strong>${formatDateTime(order.ticketShowTime)}</div>
+                        <div class="col-md-6"><strong>票价：</strong>${order.ticketPrice != null ? `￥${order.ticketPrice}` : '-'}</div>
+                    </div>
+                    <div class="mb-2"><strong>演出描述：</strong>${order.ticketDescription || '-'}</div>
+                ` : '暂无票务信息';
+
+                const payTime = order.payTime ? formatDateTime(order.payTime, '未支付') : '未支付';
+                
+                document.getElementById('order-detail-content').innerHTML = `
+                    <div class="card border-primary mb-3">
+                        <div class="card-header bg-primary text-white">
+                            <h5 class="mb-0">订单基本信息</h5>
+                        </div>
+                        <div class="card-body">
+                            <div class="row mb-2">
+                                <div class="col-md-6"><strong>订单编号：</strong>${order.id}</div>
+                                <div class="col-md-6"><strong>订单状态：</strong><span class="badge bg-success">${statusText}</span></div>
+                            </div>
+                            <div class="row mb-2">
+                                <div class="col-md-6"><strong>下单日期：</strong>${formatDateTime(order.createTime)}</div>
+                                <div class="col-md-6"><strong>支付日期：</strong>${payTime}</div>
+                            </div>
+                            <div class="row mb-2">
+                                <div class="col-md-6"><strong>实付金额：</strong><span class="text-danger h5">￥${order.amount}</span></div>
+                                <div class="col-md-6"><strong>物流单号：</strong>${order.waybillNo || '无'}</div>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="card border-info mb-3">
+                        <div class="card-header bg-info text-white">
+                            <h5 class="mb-0">票务信息</h5>
+                        </div>
+                        <div class="card-body">
+                            ${ticketInfo}
+                        </div>
+                    </div>
+                    
+                    <div class="card border-secondary">
+                        <div class="card-header bg-secondary text-white">
+                            <h5 class="mb-0">收货信息</h5>
+                        </div>
+                        <div class="card-body">
+                            <div class="row mb-2">
+                                <div class="col-md-6"><strong>收货人：</strong>${user.username || '-'}</div>
+                                <div class="col-md-6"><strong>联系电话：</strong>${user.phone || '-'}</div>
+                            </div>
+                            <div class="mb-2"><strong>收货地址：</strong>${user.address || '-'}</div>
+                            <div class="mb-2"><strong>身份证号：</strong>${user.idCard || '-'}</div>
+                        </div>
+                    </div>
+                `;
+                
+                const modal = new bootstrap.Modal(document.getElementById('orderDetailModal'));
+                modal.show();
+            }).catch(err => {
+                alert(err && err.message ? err.message : '订单详情加载失败');
+            });
+        }
+
+        function loadMyCoupons() {
+            API.get('/api/user/coupon/my').then(data => {
+                const list = document.getElementById('my-coupon-list');
+                if (!data || data.length === 0) {
+                    list.innerHTML = '<div class="col-12"><p class="text-muted text-center">暂无优惠券</p></div>';
+                    return;
+                }
+                
+                const couponIds = data.map(c => c.couponId);
+                API.get('/api/admin/coupon/list').then(allCouponsData => {
+                    const allCoupons = allCouponsData.records || allCouponsData;
+                    const userCoupons = data.map(uc => {
+                        const coupon = allCoupons.find(c => c.id === uc.couponId);
+                        return {
+                            ...uc,
+                            couponDetails: coupon
+                        };
+                    });
+                    
+                    list.innerHTML = userCoupons.map(c => {
+                        const coupon = c.couponDetails;
+                        const typeText = coupon && coupon.type === 'cash' ? '现金券' : (coupon && coupon.type === 'full_reduction' ? '满减券' : '未知类型');
+                        const discountText = coupon ? (coupon.type === 'cash' ? `¥${coupon.discount}` : (coupon.type === 'full_reduction' ? `满¥${coupon.minSpend}减¥${coupon.discount}` : coupon.discount)) : '-';
+                        
+                        return `
+                        <div class="col-md-6 mb-3">
+                            <div class="card ${c.status === 0 ? 'border-primary' : 'border-secondary'}">
+                                <div class="card-body">
+                                    <h5 class="card-title ${c.status === 0 ? 'text-primary' : 'text-muted'}">${coupon && coupon.name ? coupon.name : '优惠券'}</h5>
+                                    <p class="card-text mb-1"><strong>优惠券代码：</strong>${coupon && coupon.code ? coupon.code : '-'}</p>
+                                    <p class="card-text mb-1"><strong>类型：</strong>${typeText}</p>
+                                    <p class="card-text mb-1"><strong>优惠：</strong>${discountText}</p>
+                                    <p class="card-text mb-1"><strong>描述：</strong>${coupon && coupon.description ? coupon.description : '-'}</p>
+                                    <p class="card-text mb-0"><strong>状态：</strong>${c.status === 0 ? '<span class="text-success">未使用</span>' : '<span class="text-muted">已使用</span>'}</p>
+                                </div>
+                            </div>
+                        </div>
+                    `}).join('');
+                });
+            });
+        }
+
+        function viewLogistics(logisticsId) {
+            if (!logisticsId) {
+                alert('暂无物流信息');
+                return;
+            }
+            API.get('/api/logistics/' + logisticsId).then(data => {
+                if(data) {
+                    alert(`物流单号：${data.waybillNo || '无'}\n物流状态：${data.status}\n轨迹详情：${data.details}`);
+                } else {
+                    alert('暂无物流信息');
+                }
+            });
+        }
+
+        function refund(orderId) {
+            if(confirm('确定申请退款？')) {
+                API.post('/api/order/refund/' + orderId).then(res => {
+                    alert(res);
+                    loadOrders();
+                });
+            }
+        }
+
+        function payPendingOrder(orderId, ticketId) {
+            window.location.href = `/payment.html?orderId=${orderId}&ticketId=${ticketId}`;
+        }
+
+        function cancelPendingOrder(orderId) {
+            if (!confirm('确定取消该订单？取消后将释放库存')) return;
+            API.post('/api/order/cancel/' + orderId, {}).then(res => {
+                alert(res);
+                loadOrders(orderCurrentPage);
+            });
+        }
+
+        function checkin() {
+            API.post('/api/user/checkin').then(res => {
+                alert(res);
+                loadProfile();
+            });
+        }
+
+        document.getElementById('profile-form').onsubmit = function(e) {
+            e.preventDefault();
+            const newPhone = this.phone.value;
+            const verifyCode = this.verifyCode.value;
+            const oldPhone = this.phone.getAttribute('data-original-phone');
+            
+            if (newPhone !== oldPhone) {
+                if (!verifyCode) {
+                    alert('修改手机号需要输入验证码');
+                    return;
+                }
+                API.postForm('/api/verify-code/check', { phone: newPhone, code: verifyCode }).then(res => {
+                    if (res.includes('成功') || res.includes('正确')) {
+                        saveProfile(this);
+                    } else {
+                        alert('验证码验证失败');
+                    }
+                });
+            } else {
+                saveProfile(this);
+            }
+        };
+
+        function saveProfile(form) {
+            const data = {
+                phone: form.phone.value,
+                idCard: form.idCard.value,
+                address: form.address.value
+            };
+            API.put('/api/user/profile', data).then(res => {
+                alert(res);
+                form.phone.setAttribute('data-original-phone', form.phone.value);
+            });
+        }
+
+        document.addEventListener('DOMContentLoaded', function() {
+            const token = localStorage.getItem('satoken');
+            if(!token) {
+                alert('登录已过期，请重新登录');
+                localStorage.removeItem('satoken');
+                localStorage.removeItem('username');
+                localStorage.removeItem('role');
+                localStorage.removeItem('userId');
+                window.location.href = '/login.html';
+                return;
+            }
+            loadProfile();
+        });
+    </script>
+</body>
+</html>

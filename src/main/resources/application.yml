@@ -1,0 +1,76 @@
+server:
+  port: 8081
+
+spring:
+  application:
+    name: jumai-ticket
+  servlet:
+    multipart:
+      max-file-size: 10MB
+      max-request-size: 10MB
+
+  # —— 数据源配置 ——
+  # DatabaseInitListener 会在 HikariCP 初始化之前，
+  # 用 JDBC DriverManager 直连 MySQL 实例执行
+  #   CREATE DATABASE IF NOT EXISTS jumai_ticket
+  # 确保应用可以"先启动、再初始化数据库"，不再因库不存在而启动失败。
+  datasource:
+    type: com.zaxxer.hikari.HikariDataSource
+    driver-class-name: com.mysql.cj.jdbc.Driver
+    url: jdbc:mysql://localhost:3306/jumai_ticket?useUnicode=true&characterEncoding=utf-8&useSSL=false&serverTimezone=Asia/Shanghai&allowPublicKeyRetrieval=true
+    username: root
+    password: root
+    hikari:
+      minimum-idle: 5
+      maximum-pool-size: 20
+      auto-commit: true
+      idle-timeout: 30000
+      pool-name: JumaiHikariCP
+      max-lifetime: 1800000
+      connection-timeout: 30000
+      connection-test-query: SELECT 1
+
+  # —— SQL 初始化 ——
+  # 在 HikariCP 初始化完成后自动执行 init.sql 建库建表和插入模拟数据。
+  # 注意: init.sql 中有 DROP TABLE IF EXISTS，每次启动都会重建表并覆盖数据。
+  # 生产环境请改用 Flyway/Liquibase 或设置 mode=never 后手动执行。
+  sql:
+    init:
+      mode: always
+      schema-locations: classpath:init.sql
+      encoding: utf-8
+      continue-on-error: true
+      split-separator: ';'
+      separator: ';'
+
+  mvc:
+    pathmatch:
+      matching-strategy: ant_path_matcher
+
+mybatis-plus:
+  mapper-locations: classpath:mapper/*.xml
+  type-aliases-package: com.jumai.ticket.entity
+  global-config:
+    db-config:
+      id-type: auto
+  configuration:
+    map-underscore-to-camel-case: true
+    log-impl: org.apache.ibatis.logging.stdout.StdOutImpl
+
+# Sa-Token 配置
+sa-token:
+  token-name: satoken
+  timeout: 2592000
+  active-timeout: -1
+  is-concurrent: true
+  is-share: true
+  token-style: uuid
+  is-log: true
+
+# SpringDoc OpenAPI 配置
+springdoc:
+  api-docs:
+    path: /v3/api-docs
+  swagger-ui:
+    path: /swagger-ui.html
+    enabled: true

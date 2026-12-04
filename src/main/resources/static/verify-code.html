@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <title>验证码查看 - 巨麦票务</title>
+    <link href="/css/bootstrap.min.css" rel="stylesheet">
+</head>
+<body class="bg-light">
+    <div id="nav-container"></div>
+    <script src="/js/common.js"></script>
+    <div class="container mt-5">
+        <div class="card shadow">
+            <div class="card-header bg-secondary text-white d-flex justify-content-between">
+                <h3>短信验证码发送记录</h3>
+                <button class="btn btn-light btn-sm" onclick="loadCodes()">刷新</button>
+            </div>
+            <div class="card-body">
+                <table class="table table-hover">
+                    <thead>
+                        <tr>
+                            <th>手机号/用户</th>
+                            <th>验证码</th>
+                            <th>发送时间</th>
+                        </tr>
+                    </thead>
+                    <tbody id="code-list"></tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <script src="/js/bootstrap.bundle.min.js"></script>
+    <script>
+        function loadCodes() {
+            API.get('/api/verify-code/view').then(data => {
+                const list = document.getElementById('code-list');
+                list.innerHTML = data.map(item => `
+                    <tr>
+                        <td>${item.phone}</td>
+                        <td class="fw-bold text-danger">${item.code}</td>
+                        <td>${item.createTime}</td>
+                    </tr>
+                `).join('');
+            });
+        }
+        document.addEventListener('DOMContentLoaded', loadCodes);
+    </script>
+</body>
+</html>

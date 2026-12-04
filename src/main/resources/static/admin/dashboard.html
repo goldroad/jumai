@@ -1,0 +1,1066 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <title>管理后台 - 巨麦票务</title>
+    <link href="/css/bootstrap.min.css" rel="stylesheet">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.8/dist/chart.umd.min.js"></script>
+    <style>
+        .sidebar { background: #fff; border-right: 1px solid #dee2e6; min-height: 100vh; }
+        .nav-link { color: #333; }
+        .nav-link.active { background: #f8f9fa; color: #0d6efd; font-weight: bold; }
+    </style>
+</head>
+<body class="bg-light">
+    <div id="nav-container"></div>
+    <script src="/js/common.js"></script>
+    <div class="container-fluid">
+        <div class="row">
+            <!-- 侧边栏 -->
+            <nav class="col-md-2 d-none d-md-block sidebar py-4">
+                <div class="position-sticky">
+                    <ul class="nav flex-column">
+                        <li class="nav-item mb-2">
+                            <a class="nav-link active" href="#" onclick="showTab('dashboard')">📊 仪表盘</a>
+                        </li>
+                        <li class="nav-item mb-2">
+                            <a class="nav-link" href="#" onclick="showTab('users')">👥 用户管理</a>
+                        </li>
+                        <li class="nav-item mb-2">
+                            <a class="nav-link" href="#" onclick="showTab('tickets')">📦 商品管理</a>
+                        </li>
+                        <li class="nav-item mb-2">
+                            <a class="nav-link" href="#" onclick="showTab('orders')">📜 订单管理</a>
+                        </li>
+                        <li class="nav-item mb-2">
+                            <a class="nav-link" href="#" onclick="showTab('coupons')">🎫 优惠券管理</a>
+                        </li>
+                        <li class="nav-item mb-2">
+                            <a class="nav-link" href="#" onclick="showTab('logistics')">🚚 物流管理</a>
+                        </li>
+                        <li class="nav-item mb-2">
+                            <a class="nav-link" href="#" onclick="showTab('system')">⚙️ 系统设置</a>
+                        </li>
+                    </ul>
+                </div>
+            </nav>
+
+            <!-- 主内容区 -->
+            <main class="col-md-10 ms-sm-auto px-md-4 py-4">
+                
+                <!-- 仪表盘 -->
+                <div id="tab-dashboard" class="dash-tab">
+                    <h2 class="mb-4">网站数据概览</h2>
+                    <div class="row row-cols-1 row-cols-md-2 row-cols-lg-4 g-4">
+                        <!-- 数据卡片 -->
+                        <div class="col">
+                            <div class="card shadow-sm border-primary">
+                                <div class="card-body">
+                                    <h5 class="card-title text-primary">总用户数</h5>
+                                    <p class="display-4" id="total-users">--</p>
+                                    <p class="text-muted">包含管理员和普通用户</p>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="col">
+                            <div class="card shadow-sm border-success">
+                                <div class="card-body">
+                                    <h5 class="card-title text-success">总商品数</h5>
+                                    <p class="display-4" id="total-tickets">--</p>
+                                    <p class="text-muted">已上架的演出票务</p>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="col">
+                            <div class="card shadow-sm border-info">
+                                <div class="card-body">
+                                    <h5 class="card-title text-info">总订单数</h5>
+                                    <p class="display-4" id="total-orders">--</p>
+                                    <p class="text-muted">所有状态的订单</p>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="col">
+                            <div class="card shadow-sm border-warning">
+                                <div class="card-body">
+                                    <h5 class="card-title text-warning">总优惠券数</h5>
+                                    <p class="display-4" id="total-coupons">--</p>
+                                    <p class="text-muted">已创建的优惠券</p>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="mt-6">
+                        <h3 class="mb-3">近期订单趋势</h3>
+                        <div class="card shadow-sm">
+                            <div class="card-body">
+                                <canvas id="orderChart" height="200"></canvas>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 用户管理 -->
+                <div id="tab-users" class="dash-tab d-none">
+                    <h2 class="mb-4">用户管理</h2>
+                    <div class="card shadow-sm">
+                        <div class="card-header bg-white">
+                            <div class="row g-2 align-items-center">
+                                <div class="col-md-6">
+                                    <div class="input-group">
+                                        <span class="input-group-text">用户名</span>
+                                        <input id="user-search-input" type="text" class="form-control" placeholder="输入用户名关键字后回车" autocomplete="off">
+                                        <button id="user-search-btn" class="btn btn-outline-primary" type="button">搜索</button>
+                                        <button id="user-search-clear-btn" class="btn btn-outline-secondary" type="button">清空</button>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="table-responsive">
+                            <table class="table table-hover align-middle mb-0">
+                                <thead class="table-light">
+                                    <tr>
+                                        <th>ID</th>
+                                        <th>用户名</th>
+                                        <th>手机号</th>
+                                        <th>角色</th>
+                                        <th>余额</th>
+                                        <th>身份证号</th>
+                                        <th>联系地址</th>
+                                        <th>操作</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="admin-user-list"></tbody>
+                            </table>
+                        </div>
+                        <div class="card-footer d-flex justify-content-between align-items-center" id="user-pagination"></div>
+                    </div>
+                </div>
+
+                <!-- 商品管理 -->
+                <div id="tab-tickets" class="dash-tab">
+                    <div class="d-flex justify-content-between align-items-center mb-4">
+                        <h2>演出票务管理</h2>
+                        <button class="btn btn-primary" onclick="openTicketModal()">+ 新增演出</button>
+                    </div>
+                    <div class="card shadow-sm">
+                        <div class="table-responsive">
+                            <table class="table table-hover align-middle mb-0">
+                                <thead class="table-light">
+                                    <tr>
+                                        <th>ID</th>
+                                        <th>分类</th>
+                                        <th>演出名称</th>
+                                        <th>演出时间</th>
+                                        <th>票价</th>
+                                        <th>库存</th>
+                                        <th>操作</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="admin-ticket-list"></tbody>
+                            </table>
+                        </div>
+                        <div class="card-footer d-flex justify-content-between align-items-center" id="ticket-pagination"></div>
+                    </div>
+                </div>
+
+                <!-- 订单管理 -->
+                <div id="tab-orders" class="dash-tab d-none">
+                    <h2 class="mb-4">全站订单流水</h2>
+                    <div class="card shadow-sm">
+                        <div class="table-responsive">
+                            <table class="table table-hover align-middle mb-0">
+                                <thead class="table-light">
+                                    <tr>
+                                        <th>订单ID</th>
+                                        <th>用户ID</th>
+                                        <th>商品ID</th>
+                                        <th>实付金额</th>
+                                        <th>当前状态</th>
+                                        <th>操作</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="admin-order-list"></tbody>
+                            </table>
+                        </div>
+                        <div class="card-footer d-flex justify-content-between align-items-center" id="order-pagination"></div>
+                    </div>
+                </div>
+
+                <!-- 优惠券管理 -->
+                <div id="tab-coupons" class="dash-tab d-none">
+                    <div class="d-flex justify-content-between align-items-center mb-4">
+                        <h2>优惠券活动管理</h2>
+                        <button class="btn btn-primary" onclick="openCouponModal()">+ 创建优惠券</button>
+                    </div>
+                    <div class="card shadow-sm">
+                        <table class="table table-hover mb-0">
+                            <thead class="table-light">
+                                <tr>
+                                    <th>ID</th>
+                                    <th>名称</th>
+                                    <th>优惠券代码</th>
+                                    <th>类型</th>
+                                    <th>金额/折扣</th>
+                                    <th>门槛</th>
+                                    <th>库存</th>
+                                    <th>描述</th>
+                                    <th>操作</th>
+                                </tr>
+                            </thead>
+                            <tbody id="admin-coupon-list"></tbody>
+                        </table>
+                        <div class="card-footer d-flex justify-content-between align-items-center" id="coupon-pagination"></div>
+                    </div>
+                </div>
+
+                <!-- 物流管理 -->
+                <div id="tab-logistics" class="dash-tab d-none">
+                    <h2 class="mb-4">物流状态更新</h2>
+                    <div class="card shadow-sm p-4">
+                        <form id="logistics-form">
+                            <div class="row g-3">
+                                <div class="col-md-4">
+                                    <label class="form-label">订单ID</label>
+                                    <input type="number" class="form-control" name="orderId" required>
+                                </div>
+                                <div class="col-md-4">
+                                    <label class="form-label">运单号</label>
+                                    <input type="text" class="form-control" name="waybillNo" placeholder="例如 ZT870442606952">
+                                </div>
+                                <div class="col-md-4">
+                                    <label class="form-label">物流状态</label>
+                                    <select class="form-select" name="status">
+                                        <option value="已揽收">已揽收</option>
+                                        <option value="运输中">运输中</option>
+                                        <option value="派送中">派送中</option>
+                                        <option value="已签收">已签收</option>
+                                    </select>
+                                </div>
+                                <div class="col-md-12">
+                                    <label class="form-label">详细轨迹内容</label>
+                                    <textarea class="form-control" name="details" rows="2" placeholder="例如：包裹已到达[上海分拨中心]..."></textarea>
+                                </div>
+                                <div class="col-12">
+                                    <button type="submit" class="btn btn-success">更新物流信息</button>
+                                </div>
+                            </div>
+                        </form>
+                    </div>
+                </div>
+
+                <!-- 系统设置 -->
+                <div id="tab-system" class="dash-tab d-none">
+                    <h2 class="mb-4">系统维护工具</h2>
+                    <div class="row">
+                        <div class="col-md-6">
+                            <div class="card shadow-sm border-danger">
+                                <div class="card-body">
+                                    <h5 class="card-title">危险操作</h5>
+                                    <p class="card-text text-muted">一键恢复数据库将重置所有表结构及模拟数据。</p>
+                                    <button class="btn btn-danger" onclick="initDb()">立即重置数据库</button>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="col-md-6">
+                            <div class="card shadow-sm">
+                                <div class="card-body">
+                                    <h5 class="card-title">资产管理 (API9)</h5>
+                                    <p class="text-muted">测试遗留的 v1 接口访问权限。</p>
+                                    <a href="/api/v1/order/list" target="_blank" class="btn btn-outline-secondary">打开 v1 订单列表接口</a>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </main>
+        </div>
+    </div>
+
+    <!-- 商品编辑弹窗 -->
+    <div class="modal fade" id="ticketModal" tabindex="-1">
+        <div class="modal-dialog">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title">编辑演出票务</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body">
+                    <form id="ticket-form">
+                        <input type="hidden" name="id">
+                        <div class="mb-3">
+                            <label class="form-label">分类</label>
+                            <select class="form-select" name="category">
+                                <option value="演唱会">演唱会</option>
+                                <option value="体育赛事">体育赛事</option>
+                                <option value="话剧">话剧</option>
+                                <option value="音乐会">音乐会</option>
+                                <option value="相声">相声</option>
+                            </select>
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label">演出名称</label>
+                            <input type="text" class="form-control" name="name" required>
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label">演出时间</label>
+                            <input type="datetime-local" class="form-control" name="showTime" required>
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label">票价 (元)</label>
+                            <input type="number" class="form-control" name="price" required>
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label">初始库存</label>
+                            <input type="number" class="form-control" name="stock" required>
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label">图片URL</label>
+                            <div class="input-group">
+                                <input type="text" class="form-control" name="imageUrl" id="ticket-image-url">
+                                <input type="file" class="form-control" id="ticket-image-file" accept="image/*" style="display: none;">
+                                <button type="button" class="btn btn-outline-secondary" onclick="document.getElementById('ticket-image-file').click()">浏览</button>
+                            </div>
+                        </div>
+                        <button type="submit" class="btn btn-primary w-100">保存</button>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 用户编辑弹窗 -->
+    <div class="modal fade" id="userModal" tabindex="-1">
+        <div class="modal-dialog">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title">编辑用户</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body">
+                    <form id="user-form">
+                        <input type="hidden" name="id">
+                        <div class="mb-3">
+                            <label class="form-label">用户名</label>
+                            <input type="text" class="form-control" name="username" readonly>
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label">角色</label>
+                            <select class="form-select" name="role" required>
+                                <option value="user">用户</option>
+                                <option value="admin">管理员</option>
+                            </select>
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label">余额</label>
+                            <input type="number" class="form-control" name="balance" step="0.01" min="0">
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label">积分</label>
+                            <input type="number" class="form-control" name="points" min="0">
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label">手机号</label>
+                            <input type="text" class="form-control" name="phone">
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label">身份证号</label>
+                            <input type="text" class="form-control" name="idCard">
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label">地址</label>
+                            <textarea class="form-control" name="address" rows="2"></textarea>
+                        </div>
+                        <button type="submit" class="btn btn-primary w-100">保存</button>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 优惠券编辑弹窗 -->
+    <div class="modal fade" id="couponModal" tabindex="-1">
+        <div class="modal-dialog">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title">编辑优惠券</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body">
+                    <form id="coupon-form">
+                        <input type="hidden" name="id">
+                        <div class="mb-3">
+                            <label class="form-label">优惠券名称</label>
+                            <input type="text" class="form-control" name="name" required>
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label">优惠券代码</label>
+                            <input type="text" class="form-control" name="code" required>
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label">类型</label>
+                            <select class="form-select" name="type">
+                                <option value="full_reduction">满减券</option>
+                                <option value="cash">现金券</option>
+                            </select>
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label">折扣金额 (元)</label>
+                            <input type="number" class="form-control" name="discount" required>
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label">最低消费 (元)</label>
+                            <input type="number" class="form-control" name="minSpend" value="0">
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label">库存</label>
+                            <input type="number" class="form-control" name="stock" required>
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label">描述</label>
+                            <textarea class="form-control" name="description" rows="3"></textarea>
+                        </div>
+                        <button type="submit" class="btn btn-primary w-100">保存</button>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="/js/bootstrap.bundle.min.js"></script>
+    <script>
+        Auth.checkRole('admin');
+
+        let orderCurrentPage = 1;
+        let orderTotalPages = 1;
+        const orderPageSize = 10;
+
+        let userCurrentPage = 1;
+        let userTotalPages = 1;
+        const userPageSize = 10;
+
+        let ticketCurrentPage = 1;
+        let ticketTotalPages = 1;
+        const ticketPageSize = 10;
+
+        let couponCurrentPage = 1;
+        let couponTotalPages = 1;
+        const couponPageSize = 10;
+
+        // 商品管理逻辑
+        function loadTickets(page = 1) {
+            API.get(`/api/ticket/list?page=${page}&size=${ticketPageSize}`).then(data => {
+                const list = document.getElementById('admin-ticket-list');
+                const pagination = document.getElementById('ticket-pagination');
+
+                ticketTotalPages = data.pages || 1;
+                ticketCurrentPage = data.current || page;
+
+                list.innerHTML = data.records.map(t => `
+                    <tr>
+                        <td>${t.id}</td>
+                        <td><span class="badge bg-info">${t.category}</span></td>
+                        <td class="fw-bold">${t.name}</td>
+                        <td>${t.showTime}</td>
+                        <td class="text-danger">￥${t.price}</td>
+                        <td>${t.stock}</td>
+                        <td>
+                            <button class="btn btn-sm btn-outline-primary" onclick='editTicket(${JSON.stringify(t)})'>编辑</button>
+                            <button class="btn btn-sm btn-outline-danger" onclick="deleteTicket(${t.id})">删除</button>
+                        </td>
+                    </tr>
+                `).join('');
+
+                pagination.innerHTML = `
+                    <div>共 ${data.total} 条商品，第 ${ticketCurrentPage}/${ticketTotalPages} 页</div>
+                    <nav>
+                        <ul class="pagination mb-0">
+                            <li class="page-item ${ticketCurrentPage <= 1 ? 'disabled' : ''}">
+                                <a class="page-link" href="#" onclick="loadTickets(${ticketCurrentPage - 1})">上一页</a>
+                            </li>
+                            ${generateTicketPageNumbers()}
+                            <li class="page-item ${ticketCurrentPage >= ticketTotalPages ? 'disabled' : ''}">
+                                <a class="page-link" href="#" onclick="loadTickets(${ticketCurrentPage + 1})">下一页</a>
+                            </li>
+                        </ul>
+                    </nav>
+                `;
+            });
+        }
+
+        function generateTicketPageNumbers() {
+            let html = '';
+            const maxVisible = 5;
+            let start = Math.max(1, ticketCurrentPage - Math.floor(maxVisible / 2));
+            let end = Math.min(ticketTotalPages, start + maxVisible - 1);
+
+            if (end - start + 1 < maxVisible) {
+                start = Math.max(1, end - maxVisible + 1);
+            }
+
+            for (let i = start; i <= end; i++) {
+                html += `<li class="page-item ${i === ticketCurrentPage ? 'active' : ''}">
+                    <a class="page-link" href="#" onclick="loadTickets(${i})">${i}</a>
+                </li>`;
+            }
+            return html;
+        }
+
+        function openTicketModal() {
+            document.getElementById('ticket-form').reset();
+            document.getElementById('ticket-form').id.value = '';
+            new bootstrap.Modal(document.getElementById('ticketModal')).show();
+        }
+
+        function editTicket(ticket) {
+            const form = document.getElementById('ticket-form');
+            form.id.value = ticket.id;
+            form.name.value = ticket.name;
+            form.category.value = ticket.category;
+            form.price.value = ticket.price;
+            form.stock.value = ticket.stock;
+            form.imageUrl.value = ticket.imageUrl;
+            
+            // 处理演出时间格式转换
+            if (ticket.showTime) {
+                // 将后端返回的时间格式转换为 datetime-local 所需的格式
+                const date = new Date(ticket.showTime);
+                // 转换为 YYYY-MM-DDThh:mm 格式
+                const year = date.getFullYear();
+                const month = String(date.getMonth() + 1).padStart(2, '0');
+                const day = String(date.getDate()).padStart(2, '0');
+                const hours = String(date.getHours()).padStart(2, '0');
+                const minutes = String(date.getMinutes()).padStart(2, '0');
+                const formattedTime = `${year}-${month}-${day}T${hours}:${minutes}`;
+                form.showTime.value = formattedTime;
+            }
+            
+            new bootstrap.Modal(document.getElementById('ticketModal')).show();
+        }
+
+        document.getElementById('ticket-form').onsubmit = function(e) {
+            e.preventDefault();
+            const data = Object.fromEntries(new FormData(this));
+            API.post('/api/ticket/save', data).then(res => {
+                alert(res);
+                loadTickets();
+            });
+        };
+
+        // 处理图片上传
+        document.getElementById('ticket-image-file').addEventListener('change', function(e) {
+            const file = e.target.files[0];
+            if (file) {
+                const formData = new FormData();
+                formData.append('file', file);
+                
+                fetch('/api/ticket/upload', {
+                    method: 'POST',
+                    headers: {
+                        'satoken': localStorage.getItem('satoken') || ''
+                    },
+                    body: formData
+                }).then(res => {
+                    if (res.status === 401) {
+                        handle401Error();
+                        throw new Error('未登录或登录已过期');
+                    }
+                    if (!res.ok) {
+                        return res.json().then(error => {
+                            throw new Error(error.msg || '上传失败');
+                        });
+                    }
+                    return res.text();
+                }).then(path => {
+                    if (path && !path.startsWith('上传失败')) {
+                        document.getElementById('ticket-image-url').value = path;
+                        alert('图片上传成功');
+                    } else {
+                        alert('上传失败: ' + path);
+                    }
+                }).catch(error => {
+                    if (error.message !== '未登录或登录已过期') {
+                        alert('上传失败: ' + error.message);
+                    }
+                });
+            }
+        });
+
+        function deleteTicket(id) {
+            if(confirm('确定删除吗？')) {
+                API.delete('/api/ticket/delete/' + id).then(res => {
+                    alert(res);
+                    loadTickets();
+                });
+            }
+        }
+
+        // 订单管理逻辑
+        function loadOrders(page = 1) {
+            API.get(`/api/v1/order/list?page=${page}&size=${orderPageSize}`).then(data => {
+                const list = document.getElementById('admin-order-list');
+                const pagination = document.getElementById('order-pagination');
+
+                orderTotalPages = data.pages || 1;
+                orderCurrentPage = data.current || page;
+
+                list.innerHTML = data.records.map(order => {
+                    const statusMap = {
+                        'pending': '待支付',
+                        'paid': '已支付',
+                        'shipped': '已发货',
+                        'completed': '已完成',
+                        'refunded': '已退款'
+                    };
+                    const statusText = statusMap[order.status] || order.status;
+
+                    return `
+                        <tr>
+                            <td>${order.id}</td>
+                            <td>${order.userId}</td>
+                            <td>${order.ticketId}</td>
+                            <td class="text-danger">￥${order.amount}</td>
+                            <td><span class="badge bg-secondary">${statusText}</span></td>
+                            <td>
+                                <select class="form-select form-select-sm d-inline-block w-auto" onchange="updateOrderStatus(${order.id}, this.value)">
+                                    <option value="pending" ${order.status==='pending'?'selected':''}>待支付</option>
+                                    <option value="paid" ${order.status==='paid'?'selected':''}>已支付</option>
+                                    <option value="shipped" ${order.status==='shipped'?'selected':''}>已发货</option>
+                                    <option value="completed" ${order.status==='completed'?'selected':''}>已完成</option>
+                                    <option value="refunded" ${order.status==='refunded'?'selected':''}>已退款</option>
+                                </select>
+                            </td>
+                        </tr>
+                    `;
+                }).join('');
+
+                pagination.innerHTML = `
+                    <div>共 ${data.total} 条订单，第 ${orderCurrentPage}/${orderTotalPages} 页</div>
+                    <nav>
+                        <ul class="pagination mb-0">
+                            <li class="page-item ${orderCurrentPage <= 1 ? 'disabled' : ''}">
+                                <a class="page-link" href="#" onclick="loadOrders(${orderCurrentPage - 1})">上一页</a>
+                            </li>
+                            ${generatePageNumbers()}
+                            <li class="page-item ${orderCurrentPage >= orderTotalPages ? 'disabled' : ''}">
+                                <a class="page-link" href="#" onclick="loadOrders(${orderCurrentPage + 1})">下一页</a>
+                            </li>
+                        </ul>
+                    </nav>
+                `;
+            });
+        }
+
+        function generatePageNumbers() {
+            let html = '';
+            const maxVisible = 5;
+            let start = Math.max(1, orderCurrentPage - Math.floor(maxVisible / 2));
+            let end = Math.min(orderTotalPages, start + maxVisible - 1);
+
+            if (end - start + 1 < maxVisible) {
+                start = Math.max(1, end - maxVisible + 1);
+            }
+
+            for (let i = start; i <= end; i++) {
+                html += `<li class="page-item ${i === orderCurrentPage ? 'active' : ''}">
+                    <a class="page-link" href="#" onclick="loadOrders(${i})">${i}</a>
+                </li>`;
+            }
+            return html;
+        }
+
+        function updateOrderStatus(id, status) {
+            API.postForm('/api/admin/order/update-status', { orderId: id, status: status }).then(res => alert(res));
+        }
+
+        // 优惠券逻辑
+        function loadCoupons(page = 1) {
+            API.get(`/api/admin/coupon/list?page=${page}&size=${couponPageSize}`).then(data => {
+                const list = document.getElementById('admin-coupon-list');
+                const pagination = document.getElementById('coupon-pagination');
+
+                couponTotalPages = data.pages || 1;
+                couponCurrentPage = data.current || page;
+
+                if (data.records && Array.isArray(data.records)) {
+                    list.innerHTML = data.records.map(c => {
+                        const typeText = c.type === 'cash' ? '现金券' : (c.type === 'full_reduction' ? '满减券' : c.type || '-');
+                        const discountText = c.type === 'cash' ? `¥${c.discount}` : (c.type === 'full_reduction' ? `满¥${c.minSpend}减¥${c.discount}` : c.discount || '-');
+                        return `
+                        <tr>
+                            <td>${c.id}</td>
+                            <td>${c.name || '-'}</td>
+                            <td>${c.code || '-'}</td>
+                            <td>${typeText}</td>
+                            <td>${discountText}</td>
+                            <td>¥${c.minSpend || 0}</td>
+                            <td>${c.stock || 0}</td>
+                            <td>${c.description || '-'}</td>
+                            <td>
+                                <button class="btn btn-sm btn-outline-primary" onclick="editCoupon(${c.id})">编辑</button>
+                                <button class="btn btn-sm btn-outline-danger" onclick="deleteCoupon(${c.id})">删除</button>
+                            </td>
+                        </tr>
+                    `}).join('');
+                } else {
+                    list.innerHTML = '<tr><td colspan="9" class="text-center">获取优惠券数据失败</td></tr>';
+                }
+
+                pagination.innerHTML = `
+                    <div>共 ${data.total} 条优惠券，第 ${couponCurrentPage}/${couponTotalPages} 页</div>
+                    <nav>
+                        <ul class="pagination mb-0">
+                            <li class="page-item ${couponCurrentPage <= 1 ? 'disabled' : ''}">
+                                <a class="page-link" href="#" onclick="loadCoupons(${couponCurrentPage - 1})">上一页</a>
+                            </li>
+                            ${generateCouponPageNumbers()}
+                            <li class="page-item ${couponCurrentPage >= couponTotalPages ? 'disabled' : ''}">
+                                <a class="page-link" href="#" onclick="loadCoupons(${couponCurrentPage + 1})">下一页</a>
+                            </li>
+                        </ul>
+                    </nav>
+                `;
+            });
+        }
+
+        function generateCouponPageNumbers() {
+            let html = '';
+            const maxVisible = 5;
+            let start = Math.max(1, couponCurrentPage - Math.floor(maxVisible / 2));
+            let end = Math.min(couponTotalPages, start + maxVisible - 1);
+
+            if (end - start + 1 < maxVisible) {
+                start = Math.max(1, end - maxVisible + 1);
+            }
+
+            for (let i = start; i <= end; i++) {
+                html += `<li class="page-item ${i === couponCurrentPage ? 'active' : ''}">
+                    <a class="page-link" href="#" onclick="loadCoupons(${i})">${i}</a>
+                </li>`;
+            }
+            return html;
+        }
+
+        function openCouponModal() {
+            document.getElementById('coupon-form').reset();
+            document.getElementById('coupon-form').id.value = '';
+            new bootstrap.Modal(document.getElementById('couponModal')).show();
+        }
+
+        function editCoupon(couponId) {
+            API.get('/api/admin/coupon/list').then(data => {
+                const allCoupons = data.records || data;
+                const coupon = allCoupons.find(c => c.id === couponId);
+                if (coupon) {
+                    const form = document.getElementById('coupon-form');
+                    form.id.value = coupon.id;
+                    form.name.value = coupon.name || '';
+                    form.code.value = coupon.code || '';
+                    form.type.value = coupon.type || 'full_reduction';
+                    form.discount.value = coupon.discount || 0;
+                    form.minSpend.value = coupon.minSpend || 0;
+                    form.stock.value = coupon.stock || 0;
+                    form.description.value = coupon.description || '';
+                    new bootstrap.Modal(document.getElementById('couponModal')).show();
+                } else {
+                    alert('优惠券不存在');
+                }
+            });
+        }
+
+        document.getElementById('coupon-form').onsubmit = function(e) {
+            e.preventDefault();
+            const data = Object.fromEntries(new FormData(this));
+            API.post('/api/admin/coupon/save', data).then(res => {
+                alert(res);
+                loadCoupons();
+            });
+        };
+
+        function deleteCoupon(id) {
+            if(confirm('确定删除吗？')) {
+                API.delete('/api/admin/coupon/delete/' + id).then(res => {
+                    alert(res);
+                    loadCoupons();
+                });
+            }
+        }
+
+        // 物流逻辑
+        document.getElementById('logistics-form').onsubmit = function(e) {
+            e.preventDefault();
+            const data = Object.fromEntries(new FormData(this));
+            API.post('/api/admin/logistics/save', data).then(res => alert(res));
+        };
+
+        function initDb() {
+            if(confirm('重置后数据无法恢复，确定吗？')) {
+                API.get('/api/system/init-db').then(res => alert(res));
+            }
+        }
+
+        // 仪表盘逻辑
+        function loadDashboard() {
+            // 加载用户数
+            API.get('/api/user/list?page=1&size=1').then(data => {
+                document.getElementById('total-users').textContent = data.total || 0;
+            });
+
+            // 加载商品数
+            API.get('/api/ticket/list?page=1&size=1').then(data => {
+                document.getElementById('total-tickets').textContent = data.total || 0;
+            });
+
+            // 加载订单数
+            API.get('/api/v1/order/list?page=1&size=1000').then(data => {
+                document.getElementById('total-orders').textContent = data.total || 0;
+
+                // 初始化订单趋势图表
+                initOrderChart(data.records || []);
+            });
+
+            // 加载优惠券数
+            API.get('/api/admin/coupon/list?page=1&size=1').then(data => {
+                document.getElementById('total-coupons').textContent = data.total || 0;
+            });
+        }
+
+        function initOrderChart(orders) {
+            // 简单的订单趋势图表
+            const ctx = document.getElementById('orderChart').getContext('2d');
+            
+            // 按日期分组订单
+            const orderByDate = {};
+            
+            // 检查orders是否是数组
+            if (Array.isArray(orders)) {
+                orders.forEach(order => {
+                    const date = new Date(order.createTime).toLocaleDateString();
+                    orderByDate[date] = (orderByDate[date] || 0) + 1;
+                });
+            }
+            
+            const dates = Object.keys(orderByDate);
+            const counts = Object.values(orderByDate);
+            
+            new Chart(ctx, {
+                type: 'line',
+                data: {
+                    labels: dates,
+                    datasets: [{
+                        label: '订单数量',
+                        data: counts,
+                        borderColor: '#0d6efd',
+                        backgroundColor: 'rgba(13, 110, 253, 0.1)',
+                        tension: 0.4,
+                        fill: true
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    plugins: {
+                        legend: {
+                            position: 'top',
+                        },
+                        title: {
+                            display: true,
+                            text: '订单趋势分析'
+                        }
+                    },
+                    scales: {
+                        y: {
+                            beginAtZero: true,
+                            ticks: {
+                                precision: 0
+                            }
+                        }
+                    }
+                }
+            });
+        }
+
+        // 用户管理逻辑
+        let userSearchKeyword = '';
+        let userSearchResults = null;
+
+        function loadUsers(page = 1) {
+            if (userSearchKeyword) {
+                if (Array.isArray(userSearchResults)) {
+                    renderUserList(userSearchResults, page, true);
+                    return;
+                }
+                const keywordSnapshot = userSearchKeyword;
+                API.get(`/api/user/search?username=${encodeURIComponent(keywordSnapshot)}`).then(list => {
+                    if (keywordSnapshot !== userSearchKeyword) return;
+                    userSearchResults = Array.isArray(list) ? list : [];
+                    renderUserList(userSearchResults, page, true);
+                });
+                return;
+            }
+            API.get(`/api/user/list?page=${page}&size=${userPageSize}`).then(data => {
+                const users = data.records && Array.isArray(data.records) ? data.records : [];
+                userTotalPages = data.pages || 1;
+                userCurrentPage = data.current || page;
+                renderUserList(users, userCurrentPage, false, data.total);
+            });
+        }
+
+        function renderUserList(users, page, isSearch, totalOverride) {
+            const listEl = document.getElementById('admin-user-list');
+            const paginationEl = document.getElementById('user-pagination');
+
+            const safeUsers = Array.isArray(users) ? users : [];
+            const total = typeof totalOverride === 'number' ? totalOverride : safeUsers.length;
+
+            if (isSearch) {
+                userTotalPages = Math.max(1, Math.ceil(safeUsers.length / userPageSize));
+                userCurrentPage = Math.min(Math.max(1, page), userTotalPages);
+            }
+
+            const startIndex = (userCurrentPage - 1) * userPageSize;
+            const pageUsers = isSearch ? safeUsers.slice(startIndex, startIndex + userPageSize) : safeUsers;
+
+            if (pageUsers.length > 0) {
+                listEl.innerHTML = pageUsers.map(user => `
+                    <tr>
+                        <td>${user.id}</td>
+                        <td>${user.username}</td>
+                        <td>${user.phone}</td>
+                        <td>${user.role === 'admin' ? '<span class="badge bg-danger">管理员</span>' : '<span class="badge bg-success">普通用户</span>'}</td>
+                        <td>￥${user.balance}</td>
+                        <td>${user.idCard || '-'}</td>
+                        <td>${user.address || '-'}</td>
+                        <td>
+                            <button class="btn btn-sm btn-outline-primary" onclick='editUser(${JSON.stringify(user)})'>编辑</button>
+                            ${user.role !== 'admin' ? '<button class="btn btn-sm btn-outline-danger" onclick="deleteUser(' + user.id + ')">删除</button>' : ''}
+                        </td>
+                    </tr>
+                `).join('');
+            } else {
+                listEl.innerHTML = '<tr><td colspan="8" class="text-center">暂无数据</td></tr>';
+            }
+
+            const summaryPrefix = isSearch ? `搜索“${userSearchKeyword}”` : '共';
+            const summaryTotal = isSearch ? `${total} 条结果` : `${total} 条用户`;
+            paginationEl.innerHTML = `
+                <div>${summaryPrefix} ${summaryTotal}，第 ${userCurrentPage}/${userTotalPages} 页</div>
+                <nav>
+                    <ul class="pagination mb-0">
+                        <li class="page-item ${userCurrentPage <= 1 ? 'disabled' : ''}">
+                            <a class="page-link" href="#" onclick="loadUsers(${userCurrentPage - 1})">上一页</a>
+                        </li>
+                        ${generateUserPageNumbers()}
+                        <li class="page-item ${userCurrentPage >= userTotalPages ? 'disabled' : ''}">
+                            <a class="page-link" href="#" onclick="loadUsers(${userCurrentPage + 1})">下一页</a>
+                        </li>
+                    </ul>
+                </nav>
+            `;
+        }
+
+        function generateUserPageNumbers() {
+            let html = '';
+            const maxVisible = 5;
+            let start = Math.max(1, userCurrentPage - Math.floor(maxVisible / 2));
+            let end = Math.min(userTotalPages, start + maxVisible - 1);
+
+            if (end - start + 1 < maxVisible) {
+                start = Math.max(1, end - maxVisible + 1);
+            }
+
+            for (let i = start; i <= end; i++) {
+                html += `<li class="page-item ${i === userCurrentPage ? 'active' : ''}">
+                    <a class="page-link" href="#" onclick="loadUsers(${i})">${i}</a>
+                </li>`;
+            }
+            return html;
+        }
+
+        function performUserSearch() {
+            const inputEl = document.getElementById('user-search-input');
+            const keyword = (inputEl ? inputEl.value : '').trim();
+            userSearchKeyword = keyword;
+            userSearchResults = null;
+            loadUsers(1);
+        }
+
+        function clearUserSearch() {
+            userSearchKeyword = '';
+            userSearchResults = null;
+            const inputEl = document.getElementById('user-search-input');
+            if (inputEl) inputEl.value = '';
+            loadUsers(1);
+        }
+
+        function initUserSearch() {
+            const inputEl = document.getElementById('user-search-input');
+            const searchBtn = document.getElementById('user-search-btn');
+            const clearBtn = document.getElementById('user-search-clear-btn');
+            if (!inputEl || !searchBtn || !clearBtn) return;
+
+            inputEl.addEventListener('keydown', (e) => {
+                if (e.key === 'Enter') {
+                    e.preventDefault();
+                    performUserSearch();
+                }
+            });
+            searchBtn.addEventListener('click', performUserSearch);
+            clearBtn.addEventListener('click', clearUserSearch);
+        }
+
+        function editUser(user) {
+            const form = document.getElementById('user-form');
+            form.id.value = user.id;
+            form.username.value = user.username || '';
+            form.role.value = user.role || 'user';
+            form.balance.value = user.balance || 0;
+            form.points.value = user.points || 0;
+            form.phone.value = user.phone || '';
+            form.idCard.value = user.idCard || '';
+            form.address.value = user.address || '';
+            new bootstrap.Modal(document.getElementById('userModal')).show();
+        }
+
+        document.getElementById('user-form').onsubmit = function(e) {
+            e.preventDefault();
+            const data = Object.fromEntries(new FormData(this));
+            // 转换数字类型字段
+            data.balance = parseFloat(data.balance) || 0;
+            data.points = parseInt(data.points) || 0;
+            API.post('/api/user/update', data).then(res => {
+                alert(res);
+                loadUsers();
+                bootstrap.Modal.getInstance(document.getElementById('userModal')).hide();
+            });
+        };
+
+        function deleteUser(userId) {
+            if(confirm('确定删除该用户吗？')) {
+                API.delete('/api/user/delete/' + userId).then(res => {
+                    alert(res);
+                    loadUsers();
+                });
+            }
+        }
+
+        function showTab(tab) {
+            document.querySelectorAll('.dash-tab').forEach(t => t.classList.add('d-none'));
+            document.getElementById('tab-' + tab).classList.remove('d-none');
+            document.querySelectorAll('.nav-link').forEach(l => l.classList.remove('active'));
+            event.target.classList.add('active');
+
+            if(tab === 'dashboard') loadDashboard();
+            if(tab === 'users') loadUsers();
+            if(tab === 'tickets') loadTickets();
+            if(tab === 'orders') loadOrders();
+            if(tab === 'coupons') loadCoupons();
+        }
+
+        document.addEventListener('DOMContentLoaded', () => {
+            initUserSearch();
+            loadDashboard();
+        });
+    </script>
+</body>
+</html>
