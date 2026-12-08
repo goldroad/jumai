@@ -75,16 +75,27 @@ public class TicketController {
     @Operation(summary = "获取所有演出分类")
     @GetMapping("/categories")
     public List<String> getCategories() {
-        return ticketMapper.selectList(null).stream()
-            .map(Ticket::getCategory)
-            .filter(c -> c != null && !c.isEmpty())
-            .map(c -> {
-                if ("体育".equals(c)) return "体育赛事";
-                return c;
-            })
+        // 只读取 category 一列并交给数据库去重，
+        // 不再 selectList(null) 把 5 万条完整记录（含 description 大字段）全部读进内存
+        List<Object> categories = ticketMapper.selectObjs(
+            new com.baomidou.mybatisplus.core.conditions.query.QueryWrapper<Ticket>()
+                .select("DISTINCT category"));
+        return categories.stream()
+            .filter(java.util.Objects::nonNull)
+            .map(String::valueOf)
+            .filter(c -> !c.isEmpty())
+            .map(c -> "体育".equals(c) ? "体育赛事" : c)
             .distinct()
             .sorted()
             .collect(java.util.stream.Collectors.toList());
+    }
+
+    @Operation(summary = "查询单个演出详情")
+    @GetMapping("/detail/{id}")
+    public Object detail(@PathVariable Long id) {
+        Ticket ticket = ticketMapper.selectById(id);
+        // 查不到时返回空对象，避免前端收到空响应体后 JSON 解析失败
+        return ticket != null ? ticket : java.util.Collections.emptyMap();
     }
 
     @Operation(summary = "特价票秒杀 (API4: 不受限制的资源消耗 - 无限流)")

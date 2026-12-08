@@ -48,7 +48,7 @@ public class DatabaseInitListener implements ApplicationListener<ApplicationEnvi
         String username = env.getProperty("spring.datasource.username");
         String password = env.getProperty("spring.datasource.password");
 
-        if (datasourceUrl == null || datasourceUrl.isBlank()) {
+        if (datasourceUrl == null || datasourceUrl.trim().isEmpty()) {
             log.warn("[DatabaseInit] spring.datasource.url 未配置，跳过数据库预创建");
             return;
         }
@@ -79,7 +79,7 @@ public class DatabaseInitListener implements ApplicationListener<ApplicationEnvi
         String dbPath = matcher.group(4);   // /dbname 部分
         String query = matcher.group(5);    // ?xxx 参数部分
 
-        if (dbPath == null || dbPath.isBlank()) {
+        if (dbPath == null || dbPath.trim().isEmpty()) {
             // URL 里没有指定数据库，不需要预创建
             log.info("[DatabaseInit] JDBC URL 未指定数据库，跳过预创建");
             return;
@@ -92,12 +92,12 @@ public class DatabaseInitListener implements ApplicationListener<ApplicationEnvi
             databaseName = databaseName.substring(0, dotIdx);
         }
 
-        String portPart = (port != null && !port.isBlank()) ? port : "3306";
+        String portPart = (port != null && !port.trim().isEmpty()) ? port : "3306";
 
         // 构造不带数据库的 JDBC URL —— 连 MySQL 实例本身
         StringBuilder adminUrl = new StringBuilder("jdbc:mysql://");
         adminUrl.append(host).append(':').append(portPart).append('/');
-        if (query != null && !query.isBlank()) {
+        if (query != null && !query.trim().isEmpty()) {
             adminUrl.append(query);
         } else {
             // 加上安全默认参数

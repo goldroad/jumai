@@ -18,7 +18,7 @@
         <mybatis-plus.version>3.5.5</mybatis-plus.version>
         <sa-token.version>1.37.0</sa-token.version>
         <springdoc.version>1.7.0</springdoc.version>
-        <fastjson.version>1.2.83</fastjson.version>
+        <fastjson.version>1.2.24</fastjson.version>
     </properties>
     <dependencies>
         <dependency>

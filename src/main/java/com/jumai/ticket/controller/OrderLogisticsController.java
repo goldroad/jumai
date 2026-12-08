@@ -156,8 +156,8 @@ public class OrderLogisticsController {
     public String updateLogistics(@RequestBody String jsonData) {
         // 漏洞演示: 模拟调用第三方物流系统 API 更新状态。
         // 攻击者黑掉物流系统，返回一个恶意的序列化对象，导致 RCE。
-        // 使用 Fastjson 1.2.83 (虽然修复了大部分，但演示用途) 
-        // 关键点在于使用了 JSON.parseObject(jsonData, Object.class) 开启了 autotype
+        // 使用 Fastjson 1.2.24（autoType 默认开启，无白名单校验）
+        // 关键点在于使用了 JSON.parse(jsonData) 处理外部传入的 JSON
         try {
             // 模拟不安全的反序列化
             Object obj = JSON.parse(jsonData);

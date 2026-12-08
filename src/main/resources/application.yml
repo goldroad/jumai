@@ -31,12 +31,13 @@ spring:
       connection-test-query: SELECT 1
 
   # —— SQL 初始化 ——
-  # 在 HikariCP 初始化完成后自动执行 init.sql 建库建表和插入模拟数据。
-  # 注意: init.sql 中有 DROP TABLE IF EXISTS，每次启动都会重建表并覆盖数据。
-  # 生产环境请改用 Flyway/Liquibase 或设置 mode=never 后手动执行。
+  # 已关闭启动时自动执行 init.sql。
+  # 原配置 mode=always 会在每次启动时执行 init.sql，其中包含 DROP TABLE，
+  # 导致用户、订单、评论等业务数据被整库清空。
+  # 现在数据库初始化 / 重置只能由用户手动触发：GET /api/system/init-db
   sql:
     init:
-      mode: always
+      mode: never
       schema-locations: classpath:init.sql
       encoding: utf-8
       continue-on-error: true

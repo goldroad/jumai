@@ -37,11 +37,17 @@
         const ticketId = urlParams.get('id');
 
         function loadDetail() {
-            // 简单演示，直接从列表接口过滤，实际应有详情接口
-            API.get('/api/ticket/list?page=1&size=100').then(data => {
-                const ticket = data.records.find(t => t.id == ticketId);
-                if(!ticket) return alert('演出不存在');
-                
+            // 按 ID 精确查询：仅在目标记录上取数，不受列表分页窗口限制
+            findTicketById(ticketId).then(ticket => {
+                if(!ticket) {
+                    document.getElementById('detail-container').innerHTML = `
+                        <div class="col-12">
+                            <div class="alert alert-warning">
+                                演出不存在或已下架，请返回 <a href="/index.html" class="alert-link">首页</a> 重新选择。
+                            </div>
+                        </div>`;
+                    return;
+                }
                 document.getElementById('detail-container').innerHTML = `
                     <div class="col-md-4">
                         <img src="${ticket.imageUrl || '/uploads/1776429269285_default.jpg'}" class="img-fluid rounded shadow" alt="${ticket.name}">
@@ -74,6 +80,12 @@
                 `;
                 loadComments();
                 checkCouponStatus();
+            }).catch(err => {
+                console.error('加载演出详情失败', err);
+                document.getElementById('detail-container').innerHTML = `
+                    <div class="col-12">
+                        <div class="alert alert-danger">加载失败，请稍后刷新重试。</div>
+                    </div>`;
             });
         }
 

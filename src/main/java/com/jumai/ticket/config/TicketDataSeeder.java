@@ -18,12 +18,13 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * 启动后补齐 ticket 表到 50000 条。
+ * 启动时只做数据量检查，不再自动写入数据。
  * <p>
- * 工作流程：
- * 1. Spring 启动时 run()：COUNT 检测 >= 50000 就跳过，否则异步补齐。
- * 2. 手动调 init-db 接口时 forceReseed()：跳过 COUNT 直接补齐
- *    （因为 init-db 会先 DROP TABLE，ticket 只剩 13 条 demo）。
+ * 数据初始化 / 重置由用户手动触发：GET /api/system/init-db
+ * （该接口执行 init.sql 建表后调用 {@link #forceReseed()} 补齐到 50000 条）。
+ * <p>
+ * 这样可以避免"每次重启自动清库/自动补数据"，
+ * 启动阶段对数据库只读，不影响已有业务数据。
  * <p>
  * Author: 八方网域-无涯
  */
@@ -47,24 +48,18 @@ public class TicketDataSeeder implements CommandLineRunner {
     }
 
     // ========================================================================
-    // CommandLineRunner — Spring 启动时自动触发
+    // CommandLineRunner — Spring 启动时只做检查，不写数据
     // ========================================================================
     @Override
     public void run(String... args) {
         try {
             Integer count = jdbcTemplate.queryForObject("SELECT COUNT(*) FROM ticket", Integer.class);
             count = count == null ? 0 : count;
-
-            if (count >= TOTAL_TARGET) {
-                log.info("[Seeder] ticket 表已有 {} 条，无需补齐", count);
-                return;
-            }
-
-            int need = TOTAL_TARGET - count;
-            log.info("[Seeder] ticket 当前 {} 条，需补齐 {} 条。", count, need);
-            doSeedingAsync();
+            log.info("[Seeder] 启动检查：ticket 表当前 {} 条。启动阶段不自动写入数据，" +
+                    "如需初始化 / 重置请手动访问 GET /api/system/init-db", count);
         } catch (Exception e) {
-            log.error("[Seeder] 启动检测失败: {}", e.getMessage());
+            log.warn("[Seeder] ticket 表不可读（数据库可能尚未初始化）。" +
+                    "请访问 GET /api/system/init-db 手动初始化数据库。原因: {}", e.getMessage());
         }
     }
 

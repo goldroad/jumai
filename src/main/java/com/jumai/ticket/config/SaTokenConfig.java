@@ -29,6 +29,7 @@ public class SaTokenConfig implements WebMvcConfigurer {
                         "/api/system/init-db",
                         "/api/ticket/list",
                         "/api/ticket/categories",
+                        "/api/ticket/detail/**",
                         "/api/ticket/comments/**",
                         "/api/support/ticket-image",
                         "/api/verify-code/send",

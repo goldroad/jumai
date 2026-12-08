@@ -81,6 +81,16 @@ const API = {
     }
 };
 
+// 按 ID 查询单个演出（后端按主键直接查一条，不再遍历列表分页）
+async function findTicketById(rawId) {
+    const target = Number(rawId);
+    if (!Number.isInteger(target) || target <= 0) return null;
+
+    const ticket = await API.get('/api/ticket/detail/' + target);
+    if (!ticket || ticket.id === undefined || ticket.id === null) return null;
+    return ticket;
+}
+
 // 处理401错误
 function handle401Error() {
     localStorage.removeItem('satoken');

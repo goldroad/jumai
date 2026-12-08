@@ -105,8 +105,7 @@
                 }
                 
                 API.get('/api/admin/coupon/list').then(allCoupons => {
-                    API.get('/api/ticket/list?page=1&size=100').then(tickets => {
-                        const ticket = tickets.records.find(t => t.id == ticketId);
+                    findTicketById(ticketId).then(ticket => {
                         const ticketPrice = ticket ? ticket.price : originalAmount;
                         
                         const availableCoupons = userCoupons.map(uc => {
